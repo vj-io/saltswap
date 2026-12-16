@@ -27,7 +27,10 @@ def check_seeded(seed, prompt):
     if task == "rx":
         if candidate_block(prompt) != candidate_block(seed["prompt"]):
             return "candidate_block_changed"
-        return None if rx_line(prompt) else "line_missing"
+        line = rx_line(prompt)
+        if not line:
+            return "line_missing"
+        return "numbers_lost" if _numbers(rx_line(seed["prompt"])) - _numbers(line) else None
     text = strip_text(prompt)
     if text is None:
         return "text_block_missing"

@@ -32,15 +32,16 @@ def write_training_csv(path, rows):
 def platform_rows(rows, seeds):
     """Rows of an Adaptive Data download as id, prompt, completion.
 
-    The platform drops our id column and returns original_* beside enhanced_*, so a row is tied to
-    its seed by the original prompt; an invented row has none and gets an empty id.
+    An adapted set keeps our id, has the source text in prompt / completion and the rewritten text in
+    enhanced_*. A raw set has no id and calls the source text original_*, so its rows are tied to
+    their seeds by the prompt. An invented row gets an empty id.
     """
     ids = {s["prompt"]: s["id"] for s in seeds}
 
     def pick(r, field):
-        new, old = (r.get(f"{k}_{field}") or "" for k in ("enhanced", "original"))
-        return new if new.strip() not in ("", "N/A") else old
-    return [{"id": ids.get(r.get("original_prompt") or "", ""), "prompt": pick(r, "prompt"),
+        found = (r.get(k + field) or "" for k in ("enhanced_", "original_", ""))
+        return next((x for x in found if x.strip() not in ("", "N/A")), "")
+    return [{"id": r.get("id") or ids.get(r.get("original_prompt"), ""), "prompt": pick(r, "prompt"),
              "completion": pick(r, "completion")} for r in rows]
 
 

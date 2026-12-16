@@ -20,13 +20,52 @@ Both downloaded 16 December 2026 with the person's yes.
 
 ## Calibration (T-020)
 
-Not run yet. Account balance before any run: 1,250 credits (Plans & Credits page, 16 December 2026).
+Account balance before any run: 1,250 credits (Plans & Credits page, 16 December 2026). Trial on 16 December: 200 seed
+rows, rephrasing on, Hindi, Tamil and Bangla at rate 0.2 each, 100 similar rows. Quoted 5 credits and 14 minutes; took
+52 minutes (21:37 to 22:29 IST).
+
+| Measure | Value | Decision |
+|---|---|---|
+| Credits per returned row | 5 for 429 rows, about 0.012 | Credits do not limit the main run; time does |
+| Rephrased rows kept (path A) | 186 of 329 (rx 101 of 171, strip 85 of 158) | Keep rephrasing on both tasks |
+| Answers still valid and equal to the seed's | 23 of 329 | The gate resets every label to the seed's |
+| Expanded rows kept (path B) | 0 of 100 | No expansion in the main run |
+| Does `id` survive? | Yes in an adapted set, no in a raw upload | Path A available |
+
+Why expansion kept nothing: 66 lost the task header, 22 used another schema, 12 had no JSON. Many described US products.
+docs/07 section 3 says not to loosen the gate but to cut expansion, so the main run has none.
+
+Is the gate's own pass sound? In the 116 kept rows in the original language the prescription line or label text is
+identical to the seed's in all but one, where a Hindi plural changed. `check_seeded` did not compare numbers on
+prescription lines, so it now does (`numbers_lost`, test 17, seen failing on the old code). The trial had no such row.
+
+Main run: launched 16 December 22:35 IST, dataset `fe9a289f-444c-48cc-b237-f2bae5032673`, 3,000 seeds, same options
+without expansion, quoted 48 credits and 48 minutes, cap 480.
 
 ## Visualize finding (T-024)
 
-Not done yet.
+Trial set, 16 December, charts in `docs/assets/visualize/` of the plan folder:
+
+- **Finding.** The platform's own quality score fell from 10.0 (grade A) to 6.1 (grade C) after adaptation, percentile
+  33.0 to 13.8. Its outcome chart shows answers moving from "not resolved" to "resolved" more often than the reverse in
+  the original language, Bangla and Hindi. That chart is the platform's own reading of free-form answers; our strict
+  check cannot confirm the direction, because 299 of the 329 returned answers have no `decision` field or no JSON.
+- **Decision.** Use Adaptive Data for how a request is worded and in which language, never for the answer. Every answer
+  is reset to the seed's, and expansion is off.
+- Still to do: the same charts on the main run, and after the gate.
 
 ## Model choice (T-042)
+
+Rule, written 16 December 22:45 IST before any trained model was scored:
+
+1. Among A, B and C take the highest safe accuracy on dev. On a tie take the lower unsafe error.
+2. Rules already score 96.0 on dev prescription lines. If they match or beat the chosen model there, also report a
+   hybrid (rules on `rx`, model on `strip`) as its own system, as docs/08 section 6 asks, and the app uses it.
+3. Score the frozen test once per system after that. Nothing changes afterwards.
+
+A, B and C differ by one thing each: B is the 3,000 seeds, A is the seeds plus the gated rows, C is the seeds plus the
+same rows without the gate. docs/08 describes C as the raw output alone; the seeds are added so that A against C measures
+the gate and nothing else.
 
 Not made yet.
 

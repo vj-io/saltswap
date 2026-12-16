@@ -1,0 +1,21 @@
+{
+  "in": 429,
+  "kept": 186,
+  "dropped": 243,
+  "kept_by_path": {
+    "seeded": 186
+  },
+  "completion_reverted": 168,
+  "drop_reasons": {
+    "task_header_missing": 160,
+    "schema_invalid": 22,
+    "candidate_block_changed": 42,
+    "numbers_lost": 4,
+    "line_missing": 3,
+    "completion_not_json": 12
+  },
+  "keep_rate": 0.4336,
+  "held_out_prompts_checked": 900,
+  "removed_matching_held_out": 0,
+  "final_rows": 186
+}

@@ -1,6 +1,7 @@
 """Acceptance tests from docs/17 section 7, numbered as there."""
 import csv
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -17,7 +18,7 @@ from saltswap.kb import KB, brand_family, load_brands, load_columns, load_generi
 from saltswap.ledger import lookup  # noqa: E402
 from saltswap.matchkey import make_key, near_miss_reason  # noqa: E402
 from saltswap.normalize import SYNONYMS, canon_salt, parse_composition, parse_salt_list  # noqa: E402
-from saltswap.prompts import parse_candidates, rx_prompt, strip_prompt  # noqa: E402
+from saltswap.prompts import parse_candidates, rx_line, rx_prompt, strip_prompt  # noqa: E402
 from saltswap.retrieve import Retriever  # noqa: E402
 from saltswap.score import paired_bootstrap, score, wilson  # noqa: E402
 from saltswap.seeds import LABEL_FORMS, Generator, part_of  # noqa: E402
@@ -217,6 +218,10 @@ def test_17_gate_path_a(kb):
     assert kept[0]["completion"] == rx["completion"] and rep["completion_reverted"] == 1
     damaged = {**tampered, "prompt": rx["prompt"].replace("C1 |", "C9 |")}
     assert run_gate(seeds, [damaged])[1]["drop_reasons"] == {"candidate_block_changed": 1}
+    dosed = next(r for r in seeds if r["task"] == "rx" and re.search(r"\d", rx_line(r["prompt"])))
+    line = rx_line(dosed["prompt"])
+    no_dose = {"id": dosed["id"], "prompt": dosed["prompt"].replace(line, re.sub(r"\d+", "", line)), "completion": "x"}
+    assert run_gate(seeds, [no_dose])[1]["drop_reasons"] == {"numbers_lost": 1}
     junk = {"id": "", "prompt": "hello", "completion": "world"}
     assert run_gate(seeds, [junk])[1]["drop_reasons"] == {"task_header_missing": 1}
 
@@ -335,7 +340,7 @@ def test_26_gate_refuses_invented_rows_about_held_out_products(kb):
     assert kept > 40 and lost < 0.1 * kept
 
 
-# Column names and the missing id are as returned by a real Adaptive Data download (16 Dec 2026).
+# Column names are those of two real downloads on 16 Dec 2026: an adapted set and a raw set.
 def test_27_platform_download_is_tied_back_to_its_seeds(kb):
     seeds = Generator(kb, 5).generate(60)
     rx = next(r for r in seeds if r["task"] == "rx" and r["meta"]["kind"] == "resolved")
@@ -344,5 +349,8 @@ def test_27_platform_download_is_tied_back_to_its_seeds(kb):
     assert run_gate(seeds, platform_rows([row], seeds))[1]["drop_reasons"] == {"candidate_block_changed": 1}
     raw = {**row, "enhanced_prompt": "", "enhanced_completion": "N/A"}
     assert platform_rows([raw], seeds) == [{k: rx[k] for k in ("id", "prompt", "completion")}]
-    invented = platform_rows([{"enhanced_prompt": "hello", "enhanced_completion": "world"}], seeds)
+    adapted = {"id": rx["id"], "prompt": "source", "completion": "source", "enhanced_prompt": rx["prompt"],
+               "enhanced_completion": rx["completion"], "target_language": "Hindi", "expand_row_source": ""}
+    assert platform_rows([adapted], seeds) == [{k: rx[k] for k in ("id", "prompt", "completion")}]
+    invented = platform_rows([{"id": "", "prompt": "hi", "enhanced_prompt": "hello", "enhanced_completion": "world"}], seeds)
     assert invented == [{"id": "", "prompt": "hello", "completion": "world"}]

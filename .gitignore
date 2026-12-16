@@ -9,3 +9,5 @@ data/kb/kb.json
 *.safetensors
 runs/*/adapter/
 release/
+data/adapted/*
+!data/adapted/*.gate_report.json
