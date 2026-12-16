@@ -65,6 +65,9 @@ Rule, written 16 December 22:39 IST before any trained model was scored:
    reaches 92.0 [88.4, 94.6] on dev with 5.0 unsafe. Both are reported side by side.
 3. Score the frozen test once per system after that. Nothing changes afterwards.
 
+Approved by the person on 16 December: the 600 test rows may go to a private Kaggle dataset, only after the model is
+chosen on dev, so that Kaggle's GPU can read them. Making them public needs a separate yes.
+
 A, B and C differ by one thing each: B is the 3,000 seeds, A is the seeds plus the gated rows, C is the seeds plus the
 same rows without the gate. docs/08 describes C as the raw output alone; the seeds are added so that A against C measures
 the gate and nothing else.
