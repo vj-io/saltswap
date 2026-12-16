@@ -375,3 +375,6 @@ ingredients are all on the public lists is read by the rules. The brand check wa
 On dev it was designed after seeing B's six misses, so the dev score (B 98.0, B + checks 99.7) is not evidence; dev2 and the
 second test set are. Known limit: the ingredient list is the one the rows were made from, so a name missing from both
 public lists is never tested. No change to the gate, match key or scorer.
+The clean-label check was tightened on training rows before any dev2 score: the opening line must be undamaged, no other
+listed ingredient may stand in the composition, and the volume must come from the opening line. On the training labels it
+reads 3,731 rows and gets 3 wrong (seeds_train 1 of 571, train2 2 of 3,160); the other half of the labels stay with the model.

@@ -5,13 +5,15 @@
 """
 import re
 
-from .baselines import _PREFIX, _find_freq, rule_predict
+from .baselines import _PREFIX, _find_freq, isolate_composition, rule_predict
 from .normalize import detect_form, detect_per, detect_release, fold_digits, parse_salt_list
-from .prompts import parse_candidates, rx_line, task_of
+from .prompts import parse_candidates, rx_line, strip_text, task_of
 from .schema import make_output
 from .seeds import VARIANTS, is_subsequence
 
 LIQUID = {"syrup", "suspension", "drops"}
+OPENING = set("""film coated uncoated enteric gastro resistant sustained extended prolonged controlled modified delayed release
+dispersible chewable hard soft gelatin tablet capsule vial ampoule sachet ml g of suspension syrup""".split())
 _STRENGTH = re.compile(r"\d+(?:[./]\d+)*|(?<![a-z])(?:mg|mcg|gm|g|ml|iu)(?![a-z])|%", re.I)
 _FORM_WORDS = re.compile(r"\b(?:tablets?|capsules?|syrups?|suspensions?|injections?|drops?|creams?|ointments?|gels?|lotions?|"
                          r"inhalers?|powders?|oral|dry|dt|md|soft|gelatin|eye|ear)\b", re.I)
@@ -21,10 +23,22 @@ def known_names(kb):
     return {s["name"] for group in (kb.brands, kb.generics) for p in group for s in p["salts"]}
 
 
-def certain(rule, names):
-    """The rules read every field of the label and every ingredient is a listed one."""
-    return (rule["decision"] == "resolved" and rule["form"] != "other" and all(s["name"] in names for s in rule["salts"])
-            and (rule["per"] is not None or rule["form"] not in LIQUID))
+def certain(rule, names, text):
+    """The rules read every field of a clean label: each ingredient is a listed one, no other listed ingredient
+    stands in the composition, and the volume comes from the line that opens it ("Each 5 ml contains")."""
+    text = fold_digits(text or "")
+    comp = (isolate_composition(text) or "").lower()
+    if rule["decision"] != "resolved" or rule["form"] == "other" or not all(s["name"] in names for s in rule["salts"]):
+        return False
+    read = {s["name"] for s in rule["salts"]}
+    if any(n in comp and not any(n in r for r in read) for n in names if len(n) > 5):
+        return False
+    opening = re.search(r"each([^:\n]{0,60})contains", text, re.I)
+    words = set(re.findall(r"[^\W\d][\w]*", opening.group(1).lower())) if opening else {"missing"}
+    if not words <= OPENING:  # a damaged "sustaincd release" would be read as a plain tablet
+        return False
+    volume = bool(words & {"ml", "g"})
+    return "(as" not in comp and volume == (rule["per"] is not None) and (volume or rule["form"] not in LIQUID)
 
 
 def from_candidate(prompt, out):
@@ -69,7 +83,7 @@ def checked(prompt, out, names):
     """The model's answer after the checks; `out` is its parsed answer, or None when it was not valid."""
     if task_of(prompt) == "strip":
         rule = rule_predict(prompt)
-        return rule if certain(rule, names) else out
+        return rule if certain(rule, names, strip_text(prompt)) else out
     if out is None or out["decision"] != "resolved":
         return out
     chosen = parse_candidates(prompt).get(out["candidate_id"])
