@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT))
 
 from saltswap.baselines import parse_sig, rule_predict  # noqa: E402
 from saltswap.files import platform_rows  # noqa: E402
+from saltswap.checked import brand_fits, checked  # noqa: E402
 from saltswap.gate import check_unseeded, reworded_line, run_gate  # noqa: E402
 from saltswap.kb import KB, brand_family, load_brands, load_columns, load_generics, units_in_pack  # noqa: E402
 from saltswap.ledger import lookup  # noqa: E402
@@ -379,3 +380,28 @@ def test_29_reworded_line_keeps_medicine_and_dose():
     for bad in ("Pantop 40 twice daily for 5 days", "Pantocid 40 once daily for 5 days",
                 "Pantocid 40 twice daily for 7 days", "Pantocid 40 | twice daily", ""):
         assert reworded_line(seed, bad) is None
+
+
+def test_30_brand_check():
+    for line, name in [("Tab Glycomet SR 500 BD", "Glycomet SR 500mg Tablet"), ("Cap rbaez z 20 mg/75 mg HS", "Rabez Z 20 mg/75 mg Capsule"),
+                       ("BENIM. TDS", "Benimcold Tablet"), ("TricareSR OD", "Tricare-SR Tablet"), ("T Rosu 10 OD", "T-Rosu 10 Tablet")]:
+        assert brand_fits(line, name), (line, name)
+    for line, name in [("Cap. Qrab D SR 1-0-1", "Q Rab 20mg Tablet"), ("Cosvate Sor BD", "Cosvate-S Ointment"),
+                       ("Vorier 200mg SOS", "Voriz 200mg Tablet"), ("Inj Dolsun 50mg HS", "Dolsten 75mg Injection"), ("", "Voriz 200mg Tablet")]:
+        assert not brand_fits(line, name), (line, name)
+
+
+def test_31_checked_answer():
+    names = {"rabeprazole", "paracetamol"}
+    prompt = rx_prompt("Cap. Qrab D SR 1-0-1", [("C1", {"name": "Q Rab 20mg Tablet", "manufacturer": "X", "composition_text": "Rabeprazole (20mg)"})])
+    answer = make_output("resolved", candidate_id="C1", salts=[{"name": "rabeprazole", "strength": 20, "unit": "mg"}],
+                         form="tablet", release="modified", sig={"freq": "1-0-1", "days": None})
+    out = checked(prompt, answer, names)
+    assert (out["decision"], out["reason"], out["sig"]) == ("refuse", "no_candidate_match", answer["sig"])
+    right = prompt.replace("Qrab D SR", "Qrab")
+    wrong_strength = {**answer, "salts": [{"name": "rabeprazole", "strength": 40, "unit": "mg"}], "release": "plain"}
+    assert checked(right, wrong_strength, names)["salts"][0]["strength"] == 20  # read from the candidate's own line
+    clean = strip_prompt("Each tablet contains: Paracetamol IP 500 mg")
+    assert checked(clean, None, names)["salts"][0]["strength"] == 500
+    unlisted = strip_prompt("Each tablet contains: Parasetanol IP 500 mg")
+    assert checked(unlisted, None, names) is None  # not a listed name: the model's answer stands

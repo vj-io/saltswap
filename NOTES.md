@@ -366,3 +366,12 @@ name 528 of the 1,511 ingredients on the training side. More passes over the sam
 5. The chosen system is also scored once on the first test set. That set was already scored in round 1 and its slices were
    read, so the number carries that note.
 6. Choose by 17:00 IST on 17 December, whatever the score is then. No scoring rule, gate rule or match key changes.
+
+Round 2, code checks (written before any score on dev2). `saltswap/checked.py` is a separate system, "model + checks":
+(1) a prescription answer is kept only when the brand on the line is the chosen candidate's: the same letters, a shortened
+form, or two neighbours swapped; (2) its composition is then read from that candidate's own line; (3) a clean label whose
+ingredients are all on the public lists is read by the rules. The brand check was measured on training rows only
+(seeds_train and train2): it refuses 12 of 7,802 right products and catches 1,472 of 1,493 lines whose brand is not listed.
+On dev it was designed after seeing B's six misses, so the dev score (B 98.0, B + checks 99.7) is not evidence; dev2 and the
+second test set are. Known limit: the ingredient list is the one the rows were made from, so a name missing from both
+public lists is never tested. No change to the gate, match key or scorer.
