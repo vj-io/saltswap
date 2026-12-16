@@ -177,3 +177,7 @@ deleted. `app/cached_examples.json` must be written from real predictions.
 - Rehearsed the release folders and the reproduction notebook on 16 December in a scratch copy, with dev rows standing in
   for the test rows and a dummy adapter. Both ran end to end. The GPU path of the notebook and the real hub downloads
   are not tested yet.
+- Run B finished 23:23 IST on 16 December after 65 minutes: 3 iterations, best win rate 0.566 on the platform's own
+  measure. Best settings: LoRA r 64, alpha 128, dropout 0.05, learning rate 2e-4, 3 epochs. The download is a PEFT
+  adapter (340 MB), not full weights, and names `togethercomputer/Qwen3.5-4B` as its base; `10_release_check.py --fix`
+  points it at `Qwen/Qwen3.5-4B`. Launch A and C before about 15:00 on 17 December to leave time to score and publish.
