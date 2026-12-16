@@ -8,7 +8,7 @@ from difflib import SequenceMatcher
 
 from .kb import brand_family
 from .normalize import (NUM_UNIT, detect_form, detect_per, detect_release, fold_digits,
-                        parse_salt_list, split_chunks, strip_filler)
+                        ingredient_chunks, parse_salt_list)
 from .prompts import parse_candidates, rx_line, strip_text, task_of
 from .retrieve import letters
 from .schema import make_output
@@ -53,10 +53,6 @@ def isolate_composition(text):
     return ", ".join(c for c in re.split(r"[,;]", comp) if "preservative" not in c.lower()).strip()
 
 
-def _ingredient_chunks(comp):
-    return [c for c in split_chunks(comp) if len(letters(strip_filler(c))) >= 3]
-
-
 def rule_strip(prompt):
     text = fold_digits(strip_text(prompt) or "")
     comp = isolate_composition(text)
@@ -65,7 +61,7 @@ def rule_strip(prompt):
     if comp is None:
         return make_output("refuse", "not_a_medicine")
     salts = parse_salt_list(comp)
-    if not salts or len(salts) < len(_ingredient_chunks(comp)):
+    if not salts or len(salts) < len(ingredient_chunks(comp)):
         return make_output("refuse", "composition_incomplete")
     form = detect_form(text)
     return make_output("resolved", salts=salts, form=form, release=detect_release(text),

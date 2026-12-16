@@ -59,6 +59,33 @@ Read from the Adaption docs and the installed SDK (0.21.0), not yet exercised ag
 - `autoscientist.create` has no estimate option and no cost field. The order summary in the web app is the only
   quote for training.
 - `datasets.adapt(..., estimate=True)` saves its options to the dataset for the next run.
+- `AutoModelForMultimodalLM` is the loading class on the Qwen3.5-4B model page. The chat template thinks by
+  default, so every prompt is rendered with `enable_thinking=False`.
 - The download helper needs SDK 0.9.0 or later; docs/07 says 0.7.0.
 - Another entrant's AutoScientist adapter names `togethercomputer/Qwen3.5-4B`, which is not public, as its base.
   `10_release_check.py` fixes the name, and `--load` fails if any adapter weight does not land on the base.
+
+Known limit of the rules baseline: the brand match threshold is 0.72 as specified, so clipped names such as
+"Glyc. 500 SR" score as no match. Those rows are a small share of clean `rx` lines and favour the model.
+
+The demo was run on fixture data with a placeholder cache to check layout and refusals, then the placeholder was
+deleted. `app/cached_examples.json` must be written from real predictions.
+
+## 2026-12-16 — real source files, normaliser 1.1.0, generator 1.2.0
+
+- The first build of the real KB matched some multi-drug generics as one drug ("Olmesartan + Metoprolol Tablet
+  (20/25 Mg)" became metoprolol alone), because ingredients without their own strength were skipped. A row whose
+  ingredient count differs from its parsed salts is now dropped. "A + B Tablet (x/y Mg)" is parsed when counts agree.
+- The brand list stops at two ingredients. 6,194 brands whose name shows more strengths than listed ingredients
+  ("5mg/500mg/5mg") are dropped. Others stay hidden: Glycomet Trio is listed as glimepiride + metformin and would
+  have matched the two-drug generic. The ledger now refuses a match when the composition comes from a two-ingredient
+  brand row (note `two_listed`); only a composition read from the strip can be matched for those. This costs coverage
+  on prescription lines and is deliberate.
+- Eye, ear, nasal and vaginal semisolids are dropped ("acyclovir eye ointment" is not acyclovir ointment). Drops keep
+  them, because the brand list does not record the route.
+- Injections with no stated volume compare prices only when both packs hold the same amount (`pack_sizes_differ`).
+- Release is also read from the pack text ("strip of 10 capsule sr"), so DSR capsules are `modified`. The generator
+  skips products whose printed name does not show it.
+- 55 spelling variants added to the synonym table after comparing names across the two files.
+- Generics kept 1,580 of 2,453 (64%), under the checklist's 85%. Reasons: about 319 surgical items, 237 unpriced,
+  and solutions, sprays and inhalers outside the schema. Brands with an exact generic: 148,584 of 240,814 (61.7%).

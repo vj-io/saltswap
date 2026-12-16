@@ -2,12 +2,13 @@
 import json
 import re
 from collections import Counter, defaultdict
+from datetime import date
 from pathlib import Path
 
 from .files import read_table
 from .matchkey import make_key
 from .normalize import (NORMALIZER_VERSION, canon_number, detect_form, detect_per, detect_release,
-                        parse_composition, parse_salt_list)
+                        ingredient_chunks, parse_composition, parse_salt_list)
 
 DEFAULT_COLUMNS = Path(__file__).resolve().parents[1] / "configs" / "columns.json"
 
@@ -24,13 +25,33 @@ def brand_family(name):
 
 
 def units_in_pack(label):
-    """Tablets, capsules or millilitres in a pack; None when the label does not say."""
-    s = str(label or "").lower()
+    """Tablets, capsules, doses, grams or millilitres in a pack; None when the label does not say."""
+    s = str(label or "").lower().replace("’", "'")
     for rx in (r"\bof\s+(\d+(?:\.\d+)?)", r"(\d+(?:\.\d+)?)\s*'\s*s\b",
-               r"(\d+(?:\.\d+)?)\s*(?:ml|gm|g|tablets?|capsules?)\b"):
+               r"(\d+(?:\.\d+)?)\s*(?:ml|gms?|g|tablets?|capsules?|mdi?|doses)\b"):
         m = re.search(rx, s)
         if m and float(m.group(1)) > 0:
             return canon_number(m.group(1))
+    return 1 if re.match(r"(?:1 )?(?:vial|pre-?\s*filled syringe)\b", s) else None
+
+
+# "Eye ointment" and "ointment" of one strength are different products. The brand list does not record
+# the route, so only drops (where the words add nothing to the match) may carry one.
+_ROUTE = re.compile(r"\b(?:eye|ophthalmic|opthalmic|ear|otic|nasal|vaginal|rectal)\b", re.I)
+_SLASH_STRENGTHS = re.compile(r"\d[\d.]*\s*(?:mg|mcg|gm|g|iu)?(?:\s*/\s*\d[\d.]*\s*(?:mg|mcg|gm|g|iu)\b)+", re.I)
+_VITAMIN_NUMBER = re.compile(r"\b(?:vitamin )?[bdk]\d+\b|\bq10\b|omega-?3|-5-", re.I)
+
+
+def composition_problem(text, name, salts, form):
+    """Why a product must not enter the match index, else None."""
+    if len(ingredient_chunks(text)) != len(salts):
+        return "ingredient_without_strength"
+    if any(re.search(r"\d", _VITAMIN_NUMBER.sub("", s["name"])) or len(s["name"].split()) > 5 for s in salts):
+        return "unclear_name"
+    if form != "drops" and _ROUTE.search(name):
+        return "route_specific"
+    if max((g.count("/") + 1 for g in _SLASH_STRENGTHS.findall(name)), default=0) > len(salts):
+        return "name_lists_more_strengths"  # "5mg/500mg/5mg" beside two listed ingredients
     return None
 
 
@@ -74,7 +95,11 @@ def load_brands(path, columns):
         form = detect_form(name)
         if form == "other":
             form = detect_form(pack)
-        release = detect_release(name)
+        problem = composition_problem(text, name, salts, form)
+        if problem:
+            drops[problem] += 1
+            continue
+        release = detect_release(f"{name} {pack}")  # "strip of 10 capsule sr"
         per = detect_per(text) or _default_per(form)
         out.append({
             "brand_id": str(row[c["id"]]), "name": name, "family": brand_family(name),
@@ -93,7 +118,10 @@ def load_generics(path, columns, overrides=None):
         drops["rows"] += 1
         code, name = str(row[c["code"]]).strip(), (row[c["name"]] or "").strip()
         override = (overrides or {}).get(code)
-        comp = parse_composition(override or name)
+        text = override or name
+        if detect_form(name) == "drops":
+            text = _ROUTE.sub(" ", text)
+        comp = parse_composition(text)
         if override and comp["form"] == "other":
             comp["form"] = detect_form(name)
         if not comp["salts"]:
@@ -101,6 +129,10 @@ def load_generics(path, columns, overrides=None):
             continue
         if comp["form"] == "other":
             drops["no_form"] += 1
+            continue
+        problem = composition_problem(text, name, comp["salts"], comp["form"])
+        if problem:
+            drops[problem] += 1
             continue
         size = (row[c["unit_size"]] or "").strip()
         mrp, units = _price(row[c["mrp"]]), units_in_pack(size)
@@ -139,7 +171,7 @@ class KB:
         columns = columns or load_columns()
         brands, b_stats = load_brands(brands_csv, columns)
         generics, g_stats = load_generics(generics_csv, columns, overrides)
-        return cls(brands, generics, {"normalizer_version": NORMALIZER_VERSION,
+        return cls(brands, generics, {"built_at": date.today().isoformat(), "normalizer_version": NORMALIZER_VERSION,
                                       "brands": dict(b_stats), "generics": dict(g_stats)})
 
     def save(self, path):

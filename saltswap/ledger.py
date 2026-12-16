@@ -1,5 +1,5 @@
 """Deterministic price ledger. The model never states a price, a code or a saving."""
-from statistics import median
+from statistics import median, mode
 
 from .matchkey import names_key, near_miss_reason
 from .normalize import strength_in_base
@@ -27,6 +27,14 @@ def _near_miss(kb, output):
     return best and best[1]
 
 
+def _pack_basis(output, items, units):
+    """Items whose unit price can be compared. An injection with no stated volume is priced per
+    vial: "1 vial" and "5 ml vial" of the same drug are not the same unit."""
+    if output["form"] != "injection" or output["per"] is not None:
+        return items
+    return [x for x in items if x["units"] == units]
+
+
 def lookup(kb, output, brand=None, include_discontinued=False):
     res = {"key": output_key(output), "ja_match": None, "cheapest_brand": None,
            "reference_mrp_per_unit": None, "saving_pct": None, "near_miss": None, "note": None}
@@ -35,21 +43,37 @@ def lookup(kb, output, brand=None, include_discontinued=False):
         return res
     same = [b for b in kb.brands_by_key.get(res["key"], [])
             if include_discontinued or not b["discontinued"]]
+    generics = kb.generics_by_key.get(res["key"], [])
+    if brand and brand["two_listed"] and output["candidate_id"]:
+        # The composition came from the brand list, which stops at two ingredients: Glycomet Trio has
+        # three. Only a composition read from the strip itself may be matched.
+        res["note"] = "two_listed"
+        return res
+    if brand:
+        units = brand["units"]
+    elif generics:
+        units = generics[0]["units"]
+    else:
+        units = mode(b["units"] for b in same) if same else None
+    same = _pack_basis(output, same, units)
     if same:
         b = min(same, key=lambda b: (b["mrp_per_unit"], b["name"]))
-        res["cheapest_brand"] = {k: b[k] for k in ("brand_id", "name", "mrp", "mrp_per_unit")}
+        if not b["two_listed"]:  # never name a brand that may hold a third ingredient
+            res["cheapest_brand"] = {k: b[k] for k in ("brand_id", "name", "mrp", "mrp_per_unit")}
         res["reference_mrp_per_unit"] = round(median(b["mrp_per_unit"] for b in same), 4)
     if brand:
         res["reference_mrp_per_unit"] = brand["mrp_per_unit"]
-    generics = kb.generics_by_key.get(res["key"], [])
     if not generics:
         res["near_miss"] = _near_miss(kb, output)
         res["note"] = "no_exact_generic"
         return res
-    g = min(generics, key=lambda g: (g["mrp_per_unit"], g["drug_code"]))
+    comparable = _pack_basis(output, generics, units)
+    g = min(comparable or generics, key=lambda g: (g["mrp_per_unit"], g["drug_code"]))
     res["ja_match"] = {k: g[k] for k in ("drug_code", "name", "unit_size", "mrp", "mrp_per_unit")}
     ref = res["reference_mrp_per_unit"]
-    if ref:
+    if not comparable:
+        res["note"] = "pack_sizes_differ"
+    elif ref:
         res["saving_pct"] = round(100 * (ref - g["mrp_per_unit"]) / ref, 1)
     if g["release"] == "gastro_resistant" and output["release"] != "gastro_resistant":
         res["note"] = "coating_check"
@@ -57,7 +81,7 @@ def lookup(kb, output, brand=None, include_discontinued=False):
 
 
 def monthly_saving(result, units_per_day, days=30):
-    if not result["ja_match"] or result["reference_mrp_per_unit"] is None:
+    if result["saving_pct"] is None:
         return None
     gap = result["reference_mrp_per_unit"] - result["ja_match"]["mrp_per_unit"]
     return round(gap * units_per_day * days, 2)

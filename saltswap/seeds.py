@@ -13,7 +13,7 @@ from .prompts import rx_prompt, strip_prompt
 from .retrieve import letters
 from .schema import dumps, make_output, output_key
 
-GENERATOR_VERSION = "1.1.0"
+GENERATOR_VERSION = "1.2.0"
 SPLIT_SALT = "saltswap-v1"
 SMUDGE = "#~▒?"
 
@@ -161,7 +161,7 @@ def _usable(b):
     return (not b["discontinued"] and b["form"] != "other" and len(name) <= 45
             and "|" not in name + b["manufacturer"] + b["composition_text"]
             and re.fullmatch(r"[A-Za-z][\w .&'+/-]*", name) is not None
-            and detect_form(name) == b["form"]
+            and detect_form(name) == b["form"] and detect_release(name) == b["release"]
             and len(letters(b["family"])) >= 3 and len(b["family"].split()) <= 3)
 
 

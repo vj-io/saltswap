@@ -1,4 +1,5 @@
 """Acceptance tests from docs/17 section 7, numbered as there."""
+import csv
 import json
 import sys
 from pathlib import Path
@@ -10,10 +11,10 @@ sys.path.insert(0, str(ROOT))
 
 from saltswap.baselines import parse_sig, rule_predict  # noqa: E402
 from saltswap.gate import run_gate  # noqa: E402
-from saltswap.kb import KB, brand_family, units_in_pack  # noqa: E402
+from saltswap.kb import KB, brand_family, load_brands, load_columns, load_generics, units_in_pack  # noqa: E402
 from saltswap.ledger import lookup  # noqa: E402
 from saltswap.matchkey import make_key, near_miss_reason  # noqa: E402
-from saltswap.normalize import canon_salt, parse_composition, parse_salt_list  # noqa: E402
+from saltswap.normalize import SYNONYMS, canon_salt, parse_composition, parse_salt_list  # noqa: E402
 from saltswap.prompts import parse_candidates, rx_prompt, strip_prompt  # noqa: E402
 from saltswap.retrieve import Retriever  # noqa: E402
 from saltswap.score import paired_bootstrap, score, wilson  # noqa: E402
@@ -244,3 +245,66 @@ def test_20_retriever(kb):
     names = [b["name"] for _, b in r.candidates("Tab telma 40 1-0-0 x 30d")]
     assert names[:3] == ["Telma 20 Tablet", "Telma 40 Tablet", "Telma 80 Tablet"]
     assert r.candidates("zz") == []
+
+
+# 21: rules added after reading the real source files (normaliser 1.1.0)
+def test_21_lost_ingredients_never_reach_the_index(tmp_path):
+    rows = [("1", "Olmesartan + Amlodipine + Chlorthalidone Tablet (40/5/12.5 Mg)", "10's", "20"),
+            ("2", "Lopinavir and Ritonavir Tablets IP (200mg + 50mg)", "10's", "20"),
+            ("3", "Amoxycillin 500mg, Clavulanic Acid 125mg and Lactic Acid Bacillus 60 Million Spores Tablets", "10's", "20"),
+            ("4", "Acyclovir Eye Ointment IP 3% W/W", "5 gm", "20"),
+            ("5", "Ciprofloxacin Eye Drops IP 0.3% w/v", "5 ml", "10"),
+            ("6", "Ceftriaxone Injection IP 1 g", "Vial & Wfi", "40"),
+            ("7", "Pregabalin Capsules IP 75 mg", "7’s", "20")]
+    path = tmp_path / "g.csv"
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["Drug Code", "Generic Name", "Unit Size", "MRP", "Group Name"])
+        w.writerows([*r, ""] for r in rows)
+    kept, drops = load_generics(path, load_columns())
+    keys = {g["drug_code"]: g["key"] for g in kept}
+    assert keys == {"1": "amlodipine:5mg+chlorthalidone:12.5mg+olmesartan:40mg|tablet|plain|-",
+                    "5": "ciprofloxacin:0.3%|drops|plain|1 ml", "6": "ceftriaxone:1000mg|injection|plain|-",
+                    "7": "pregabalin:75mg|capsule|plain|-"}
+    assert drops["ingredient_without_strength"] == 2 and drops["route_specific"] == 1
+    assert {g["drug_code"]: g["units"] for g in kept}["6"] == 1
+
+
+def test_22_synonyms_are_stable():
+    for a, b in SYNONYMS.items():
+        assert canon_salt(a) == b and canon_salt(b) == b, (a, b)
+
+
+def test_23_injection_prices_need_the_same_pack_basis(kb):
+    inj = {"salts": [S("tigecycline", 50)], "form": "injection", "release": "plain", "per": None}
+    key = make_key(**inj)
+    brand = {"brand_id": "b1", "name": "X", "units": 1, "mrp": 100.0, "mrp_per_unit": 100.0, "discontinued": False,
+             "two_listed": False, "key": key, "family": "x", **inj}
+    gen = {"drug_code": "g1", "name": "Y", "units": 5, "unit_size": "5 ml Vial", "mrp": 60.0, "mrp_per_unit": 12.0,
+           "key": key, **inj}
+    out = make_output("resolved", **inj)
+    r = lookup(KB([brand], [gen], {}), out, brand)
+    assert r["ja_match"]["drug_code"] == "g1" and r["saving_pct"] is None and r["note"] == "pack_sizes_differ"
+    assert lookup(KB([brand], [{**gen, "units": 1, "mrp_per_unit": 60.0}], {}), out, brand)["saving_pct"] == 40.0
+
+
+def test_24_two_listed_brand_is_never_swapped_on_list_data(tmp_path):
+    rows = [("1", "Glycomet Trio 2 Tablet SR", "100", "FALSE", "USV", "strip of 10 tablets", "Glimepiride (2mg)", "Metformin (500mg)"),
+            ("2", "Homcet DP 5mg/500mg/5mg Tablet", "38", "FALSE", "H", "strip of 10 tablets", "Cetirizine (5mg)", "Paracetamol (500mg)"),
+            ("3", "Rabophar-DSR Capsule", "94", "FALSE", "R", "strip of 10 capsule sr", "Domperidone (30mg)", "Rabeprazole (20mg)")]
+    path = tmp_path / "b.csv"
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "name", "price(₹)", "Is_discontinued", "manufacturer_name", "pack_size_label",
+                    "short_composition1", "short_composition2"])
+        w.writerows(rows)
+    brands, drops = load_brands(path, load_columns())
+    trio, rabo = brands
+    assert drops["name_lists_more_strengths"] == 1 and rabo["release"] == "modified"
+    gen = {"drug_code": "g", "name": "Y", "units": 10, "unit_size": "10's", "mrp": 20.0, "mrp_per_unit": 2.0,
+           **{k: trio[k] for k in ("salts", "form", "release", "per", "key")}}
+    kb2, picked = KB(brands, [gen], {}), {**as_output(trio), "candidate_id": "C1"}
+    r = lookup(kb2, picked, trio)
+    assert r["ja_match"] is None and r["saving_pct"] is None and r["note"] == "two_listed"
+    read_from_strip = lookup(kb2, as_output(trio))
+    assert read_from_strip["ja_match"]["drug_code"] == "g" and read_from_strip["cheapest_brand"] is None

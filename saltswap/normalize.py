@@ -5,7 +5,7 @@ Deliberately not robust to OCR damage: that gap is the model's job.
 import re
 import unicodedata
 
-NORMALIZER_VERSION = "1.0.0"
+NORMALIZER_VERSION = "1.1.0"
 
 _DIGITS = {ord(c): str(i) for zero in ("०", "০", "௦")
            for i, c in enumerate(chr(ord(zero) + k) for k in range(10))}
@@ -49,13 +49,72 @@ SYNONYMS = {
     "glyburide": "glibenclamide",
     "adrenaline": "epinephrine",
     "lignocaine": "lidocaine",
+    # v1.1.0: spellings and ester names seen when the two source lists were compared.
+    "aciclovir": "acyclovir",
+    "alpha lipolic acid": "alpha lipoic acid",
+    "acetylsalicylic acid aspirin": "aspirin",
+    "beclomethasone": "beclometasone",
+    "benedipine": "benidipine",
+    "carboxymethlycellulose": "carboxymethylcellulose",
+    "cefpodoxime proxetil": "cefpodoxime",
+    "cefuroxime axetil": "cefuroxime",
+    "cephalexin": "cefalexin",
+    "chlorthalidon": "chlorthalidone",
+    "cholecalciferol vitamin d3": "cholecalciferol",
+    "vitamin d-3": "cholecalciferol",
+    "cyanocobalamine": "cyanocobalamin",
+    "cyclosporin": "ciclosporin",
+    "cyclosporine": "ciclosporin",
+    "di-cloxacillin": "dicloxacillin",
+    "duloxetin": "duloxetine",
+    "escitalopram oxalate": "escitalopram",
+    "escitalopram oxelate": "escitalopram",
+    "etamsylate": "ethamsylate",
+    "ethinylestradiol": "ethinyl estradiol",
+    "etophyllin": "etofylline",
+    "etophylline": "etofylline",
+    "flupentixol": "flupenthixol",
+    "flupentixole": "flupenthixol",
+    "fluromethalone": "fluorometholone",
+    "glimipride": "glimepiride",
+    "guaiphenesin": "guaifenesin",
+    "isosorbidemononitrate": "isosorbide mononitrate",
+    "ketorolac tromethamine": "ketorolac",
+    "levo-thyroxine": "levothyroxine",
+    "lignocaine lidocaine": "lidocaine",
+    "mecobalamin": "methylcobalamin",
+    "mecobalamin vitamin b12": "methylcobalamin",
+    "megaldrate": "magaldrate",
+    "mesalamine": "mesalazine",
+    "metformin hydrchloride": "metformin",
+    "methyl ergometrine": "methylergometrine",
+    "methylsalicylate": "methyl salicylate",
+    "nicoumalone acenocoumarol": "acenocoumarol",
+    "nimesulid": "nimesulide",
+    "nortryptyline": "nortriptyline",
+    "ofloxaxin": "ofloxacin",
+    "olmesartan medoxomil": "olmesartan",
+    "paroxetin": "paroxetine",
+    "povidone-iodine": "povidone iodine",
+    "s amlodipine": "s-amlodipine",
+    "s- amlodipine": "s-amlodipine",
+    "silver sulphadiazine": "silver sulfadiazine",
+    "sodium picosulphate": "sodium picosulfate",
+    "tazobactum": "tazobactam",
+    "thiocholchicoside": "thiocolchicoside",
+    "torsemide": "torasemide",
+    "trihexiphenidyl": "trihexyphenidyl",
+    "vildaglipitin": "vildagliptin",
+    "vitamin b6 pyridoxine": "pyridoxine",
+    "vitamin-c": "ascorbic acid",
+    "zinc sulphate": "zinc sulfate",
 }
 
 FILLER = set("""each film coated uncoated hard soft gelatin contains tablet tablets capsule
 capsules as and with of the in ip bp usp equivalent eq to sustained extended prolonged
 controlled modified delayed release gastro resistant enteric dispersible chewable pellets form
 oral paediatric pediatric suspension syrup injection drop drops cream ointment gel lotion
-composition sr er xr cr mr pr ec dr""".split())
+composition sr er xr cr mr pr ec dr orally disintegrating effervescent softgel injections""".split())
 
 # The strength unit pattern must not include ml: "125 mg/5 ml" has strength 125 mg.
 NUM_UNIT = re.compile(
@@ -146,9 +205,26 @@ def detect_per(text):
     return f"{canon_number(m.group(1) or 1)} {'ml' if m.group(2).lower() == 'ml' else 'g'}"
 
 
+# "Olmesartan + Amlodipine + Chlorthalidone Tablet (40/5/12.5 Mg)": one strength per name, in order.
+_SLASHED = re.compile(r"\(\s*(\d[\d.]*(?:\s*[a-z%]+)?(?:\s*/\s*\d[\d.]*(?:\s*[a-z%]+)?)+)\s*\)", re.I)
+
+
+def spread_slashed(text):
+    """Attach slash-separated strengths to the ingredients they belong to, when the counts agree."""
+    m = _SLASHED.search(text)
+    if not m or NUM_UNIT.search(text[:m.start()]):
+        return text
+    strengths = [re.fullmatch(r"([\d.]+)\s*(\S*)", p.strip()).groups() for p in m.group(1).split("/")]
+    names = [n.strip() for n in re.split(r"\+|,|&|\band\b", text[:m.start()], flags=re.I)]
+    unit = strengths[-1][1]
+    if len(names) != len(strengths) or not unit or not all(names):
+        return text
+    return " + ".join(f"{n} {v} {u or unit}" for n, (v, u) in zip(names, strengths)) + text[m.end():]
+
+
 def split_chunks(text):
     """Ingredient chunks of a composition string."""
-    text = unicodedata.normalize("NFKC", fold_digits(text))
+    text = spread_slashed(unicodedata.normalize("NFKC", fold_digits(text)))
     text = re.sub(r"[()\[\]]", " ", text)
     text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)  # 60,000 IU
     return [c for c in re.split(r"[+,;&]|\band\b|\bwith\b", text, flags=re.I) if c.strip()]
@@ -164,6 +240,12 @@ def strip_filler(text):
             continue
         out.append(w)
     return " ".join(out)
+
+
+def ingredient_chunks(text):
+    """Chunks that name something, with or without a strength. More chunks than parsed salts means
+    an ingredient was lost, and a composition with a lost ingredient must never be matched."""
+    return [c for c in split_chunks(text) if len(re.sub(r"[^a-z]", "", strip_filler(c).lower())) >= 3]
 
 
 def parse_salt_list(text):
