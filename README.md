@@ -68,7 +68,8 @@ pytest -q
 make smoke            # the whole pipeline on invented fixture data
 ```
 
-The notebook scores the published prediction files on a CPU, or makes them again on a GPU.
+The notebook scores the published prediction files on a CPU, or makes them again on a GPU. It gives every column except
+"Same generic", which needs the knowledge base.
 To rebuild the knowledge base, download the two source files named in `NOTES.md` into `data/raw/` and run `make kb`.
 
 ## Adaption tools and credits

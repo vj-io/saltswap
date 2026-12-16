@@ -315,3 +315,8 @@ deleted. `app/cached_examples.json` must be written from real predictions.
 17 December 01:46 IST. Demo card: the "lowest listed brand" line showed a pack price without its size next to per-unit
 prices, so a small pack looked cheap. It now shows the price per unit. Checked in a browser at phone width in the light
 theme: no sideways scroll, the keyboard focus ring shows, the text box has its label.
+
+17 December 02:50 IST. Film rendered from measured results (86 s, 1080p, offline voice). Checks: every line stays up long
+enough to read, no text cut at any hold, no page errors. The label shown for the base-against-trained comparison is the
+practice row `dev-strip-000158`, picked because the mistake is easy to see. Release folders built and the notebook's steps
+run from a clean clone: every score matches the card except "Same generic", which needs the knowledge base.
