@@ -117,6 +117,19 @@ The platform proposed other start recipes (A: 10 epochs, rank 64; C: Gemma 3 4B)
 with: Qwen3.5-4B, 3 epochs, learning rate 1e-5, rank 32, alpha 64, warmup 0.03, weight decay 0.01. AutoScientist then
 searches from there, so the final recipes can still differ.
 
+Set-aside reworded rows (247 rows from 179 seeds, so the intervals are somewhat too narrow), 17 December 00:29 IST,
+before A finished:
+
+| System | Safe accuracy | Unsafe error | Refusal recall |
+|---|---|---|---|
+| Rules | 81.4 [76.1, 85.7] | 5.7 [3.4, 9.3] | 95.2 |
+| Base model, six examples | 64.4 [58.2, 70.1] | 12.1 [8.6, 16.8] | 48.4 |
+| B, seeds only | 94.3 [90.7, 96.6] | 1.2 [0.4, 3.5] | 80.6 |
+
+B was trained on the same products under the fixed wording, so this shows wording and language only. Its refusal recall
+falls from 97.3 on dev to 80.6: under new instructions it invents decision words ("no_match", "rejected") or answers for
+a floor cleaner. That is the gap A has to close.
+
 Final choice: not made yet.
 
 Demo examples, 17 December 00:20 IST: the rule "first dev label of each kind and noise level" first picked Riomet Trio,
