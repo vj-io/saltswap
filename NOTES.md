@@ -133,11 +133,17 @@ All three on dev (300 rows, fixed wording) and on the reworded rows (247), 17 De
 | B, seeds only | 98.0 [95.7, 99.1] | 1.7 | 94.3 [90.7, 96.6] | 1.2 | 0.566 |
 | C, seeds + ungated | 95.3 [92.3, 97.2] | 3.3 | 2.8 [1.4, 5.7] | 0.8 | 0.566 |
 
-- **Adaptive Data did not help.** A is 2.0 points below B on dev (interval 0.3 to 4.0) and level with it on reworded rows,
-  with more unsafe errors there (+2.8, 0.4 to 5.3). On the 99 translated rows A gets 92 and B 89, too few to call.
-- **The gate did.** Trained on the same rows ungated, C keeps the contract only under the fixed wording. Under other
-  wording it answers in free-form JSON and fails the schema in 96.4% of rows. A, with the gate, stays at 94.3.
-- **The platform win rate would have misled.** It puts C level with B.
+- **Adaptive Data rows did not raise the score here.** A is 2.0 points below B on dev (interval 0.3 to 4.0) and level with
+  it on reworded rows, with more unsafe errors there (+2.8, 0.4 to 5.3). A and B also ended on different recipes and
+  iteration counts, so the data alone cannot be blamed. No recipe-matched rerun: that would be chasing the result. On
+  the 99 translated rows A gets 92 and B 89, too few to call.
+- **On the benchmark the gate shows no measurable gain.** A against C on dev: C is 0.7 points lower (interval -2.7 to +1.3), unsafe error +0.3 (-1.3 to +2.0).
+- **Resetting the answer keeps the format under new wording.** C trained on the platform's free-form answers for reworded
+  requests, and repeats them: 96.4% of its reworded rows fail the schema. A saw the same kind of request with the known
+  answer put back, and stays at 94.3. The reworded rows are gate output, so they are close to what A trained on. This
+  credits the answer reset, not the row filter.
+- **The platform win rate did not track the held-out score.** Each is measured on its own run's data, so they do not rank
+  the runs against each other.
 
 Set-aside reworded rows (247 rows from 179 seeds, so the intervals are somewhat too narrow), 17 December 00:29 IST,
 before A finished:
@@ -152,7 +158,12 @@ B was trained on the same products under the fixed wording, so this shows wordin
 falls from 97.3 on dev to 80.6: under new instructions it invents decision words ("no_match", "rejected") or answers for
 a floor cleaner. That is the gap A has to close.
 
-Final choice: not made yet.
+**Final choice, 17 December 01:19 IST, before any test row was uploaded or scored: run B, seeds only.** By the rule above:
+dev safe accuracy B 98.0, A 96.0, C 95.3. B also beats the rules on `rx` (98.3 against 96.0), so no hybrid is reported.
+Consequence, stated wherever the model is described: the released model was trained by AutoScientist on our own generated
+rows and has **no Adaptive Data rows** in it. A and C are reported as ablations.
+
+Systems on the test set, fixed now: rules, base_zero, base_few, A, B, C. Each is scored once. Nothing is added later.
 
 Demo examples, 17 December 00:20 IST: the rule "first dev label of each kind and noise level" first picked Riomet Trio,
 a name that points to a third drug our source does not list. Brands with two listed ingredients are now skipped, for
