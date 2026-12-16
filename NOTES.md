@@ -12,7 +12,11 @@
 
 ## Sources (T-010, T-011)
 
-Not downloaded yet.
+Both downloaded 16 December 2026 with the person's yes.
+
+- `brands.csv`: "A-Z Medicine Dataset of India", kaggle.com/datasets/shudhanshusingh/az-medicine-dataset-of-india,
+  CC BY-SA 4.0, 32.06 MB, 253,973 rows, SHA-256 f89c1cde…a2d7.
+- `generics.csv`: Product & MRP List exported from janaushadhi.gov.in, 2,453 rows, SHA-256 b9e78622…fad3.
 
 ## Calibration (T-020)
 
@@ -106,3 +110,6 @@ deleted. `app/cached_examples.json` must be written from real predictions.
 - Gate: rows that Adaptive Data invents are now also dropped when they teach a composition or brand family reserved for
   the test set (`held_out_product`, test 26). Before, only identical prompts were removed. Added before any adapted row
   was read.
+- Adaption allows only a few launch requests an hour, and quotes count (HTTP 429, "Rate limit exceeded for launch
+  requests", about 36 minutes to wait). The first main-run quote attempt at 21:54 IST on 16 Dec was refused this way.
+  Use one `--run` call under the cap instead of a separate quote and launch.
