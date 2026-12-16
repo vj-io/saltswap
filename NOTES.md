@@ -331,3 +331,6 @@ so the card says so beside its "yes".
 email, with the source acknowledged. The plan had it as a government publication with no condition. The list is not in the
 repository or in either release folder; only compositions (309 training rows, 36 practice rows) and one worked price in
 the film and demo come from it. The cards now say this.
+
+17 December 05:40 IST. The person approved publishing everything, the 600 test rows included. The notebook now names one
+tag, `v1.0`, for the code, the dataset and the model, so a later version cannot change its table.
