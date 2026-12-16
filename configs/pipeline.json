@@ -1,0 +1,24 @@
+{
+  "base_model": "Qwen/Qwen3.5-4B",
+  "seeds": {"train": 3000, "test": 600, "dev": 300, "seed": 7, "strip_share": 0.45},
+  "adaptive_data": {
+    "trial_rows": 200,
+    "recipes": {"deduplication": true, "prompt_rephrase": true, "reasoning_traces": false},
+    "translate": {"languages": ["hi", "ta", "bn"], "sample_rate": 0.2},
+    "expand": {"similar_rows": 3000, "general_rows": 0},
+    "max_credits_main_run": 500
+  },
+  "autoscientist": {
+    "max_iterations": 3,
+    "target_win_rate": 0.7,
+    "general_rows_share": 0.3,
+    "runs": {
+      "A_saltswap":   {"dataset": "train_gated",  "augmentation_domain_rows": 0},
+      "B_seeds_only": {"dataset": "seeds_train",  "augmentation_domain_rows": 0, "augmentation_general_rows": 0},
+      "C_ungated":    {"dataset": "adapted_raw",  "augmentation_domain_rows": 0},
+      "D_round2":     {"dataset": "train_round2", "warm_start": "A_saltswap"},
+      "E_size_curve": {"dataset": "train_gated",  "models": ["Qwen/Qwen3.5-0.8B", "Qwen/Qwen3.5-9B"]}
+    }
+  },
+  "credits": {"total": 1250, "reserve": 150}
+}

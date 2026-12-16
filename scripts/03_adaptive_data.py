@@ -1,0 +1,68 @@
+"""Adaptive Data: upload, quote, and (only with --run and under the cap) launch, wait, download."""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from adaption_common import ROOT, client, log, upload
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    src = p.add_mutually_exclusive_group(required=True)
+    src.add_argument("--csv")
+    src.add_argument("--dataset-id")
+    p.add_argument("--name", default="saltswap-seeds")
+    p.add_argument("--trial", action="store_true", help="trial_rows input rows and 100 similar rows")
+    p.add_argument("--run", action="store_true", help="spend credits; without it only a quote is made")
+    p.add_argument("--no-expand", action="store_true")
+    p.add_argument("--no-translate", action="store_true")
+    p.add_argument("--similar-rows", type=int)
+    p.add_argument("--max-credits", type=float)
+    p.add_argument("--download", help="save the finished dataset here (CSV) and exit")
+    a = p.parse_args()
+    cfg = json.loads((ROOT / "configs/pipeline.json").read_text(encoding="utf-8"))["adaptive_data"]
+    c = client()
+
+    if a.download:
+        if not a.dataset_id:
+            sys.exit("--download needs --dataset-id")
+        Path(a.download).parent.mkdir(parents=True, exist_ok=True)
+        c.datasets.download(a.dataset_id, file_format="csv").write_to_file(a.download)
+        log("download", dataset_id=a.dataset_id, file=a.download)
+        return
+
+    dataset_id = a.dataset_id or upload(c, a.csv, a.name)
+    similar = a.similar_rows if a.similar_rows is not None else 100 if a.trial else cfg["expand"]["similar_rows"]
+    args = {
+        "column_mapping": {"prompt": "prompt", "completion": "completion"},
+        "recipe_specification": {"recipes": cfg["recipes"]},
+        "brand_controls": {
+            "blueprint": (ROOT / "configs/adaptive_data_blueprint.txt").read_text(encoding="utf-8"),
+            "hallucination_mitigation": True},
+    }
+    if a.trial:
+        args["job_specification"] = {"max_rows": cfg["trial_rows"]}
+    if not a.no_translate:
+        args["translate"] = cfg["translate"]
+    if not a.no_expand:
+        args["expand"] = {"similar_rows": similar, "general_rows": cfg["expand"]["general_rows"]}
+    quote = c.datasets.adapt(dataset_id, **args, estimate=True)
+    credits = quote.estimated_credits_consumed
+    log("quote", kind="adaptive_data", dataset_id=dataset_id, trial=a.trial, credits=credits,
+        minutes=quote.estimated_minutes,
+        options={k: v for k, v in args.items() if k not in ("brand_controls", "column_mapping")})
+    cap = a.max_credits if a.max_credits is not None else 60 if a.trial else cfg["max_credits_main_run"]
+    if not a.run:
+        print("Quote only. Nothing was started.")
+        return
+    if credits is None or credits > cap:
+        sys.exit(f"quote {credits} is over the cap {cap}; nothing was started")
+    run = c.datasets.adapt(dataset_id, **args)
+    log("spend", kind="adaptive_data", dataset_id=dataset_id, run_id=run.run_id, credits=run.estimated_credits_consumed)
+    st = c.datasets.wait_for_completion(dataset_id, timeout=4 * 3600)
+    log("finished", kind="adaptive_data", dataset_id=dataset_id, status=st.status, rows=st.row_count)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,29 @@
+Sr No,Drug Code,Generic Name,Unit Size,MRP,Group Name
+1,FX001,Paracetamol Tablets IP 500 mg,10's,6.0,Analgesic
+2,FX002,Paracetamol Tablets IP 650 mg,10's,9.0,Analgesic
+3,FX003,Pantoprazole Gastro-resistant Tablets IP 40 mg,10's,22.0,Gastro
+4,FX004,Pantoprazole 40 mg and Domperidone 30 mg SR Capsules,10's,30.0,Gastro
+5,FX005,Amoxycillin 500 mg and Potassium Clavulanate 125 mg Tablets IP,6's,48.0,Antibiotic
+6,FX006,Metformin Hydrochloride Tablets IP 500 mg,10's,7.0,Antidiabetic
+7,FX007,Metformin Hydrochloride Sustained Release Tablets IP 500 mg,10's,10.0,Antidiabetic
+8,FX008,Telmisartan Tablets IP 40 mg,10's,12.0,Cardiac
+9,FX009,Telmisartan Tablets IP 80 mg,10's,20.0,Cardiac
+10,FX010,Azithromycin Tablets IP 500 mg,3's,25.0,Antibiotic
+11,FX011,Ibuprofen 400 mg and Paracetamol 325 mg Tablets,10's,8.0,Analgesic
+12,FX012,Aspirin Gastro-resistant Tablets IP 75 mg,14's,4.0,Cardiac
+13,FX013,Amlodipine Tablets IP 5 mg,10's,5.0,Cardiac
+14,FX014,Levocetirizine 5 mg and Montelukast 10 mg Tablets,10's,22.0,Respiratory
+15,FX015,Omeprazole Capsules IP 20 mg,10's,9.0,Gastro
+16,FX016,Atorvastatin Tablets IP 10 mg,10's,8.0,Cardiac
+17,FX017,Cetirizine Tablets IP 10 mg,10's,4.0,Antiallergic
+18,FX018,Cefixime Tablets IP 200 mg,10's,45.0,Antibiotic
+19,FX019,Paracetamol Paediatric Oral Suspension IP 125 mg/5 ml,60 ml,12.0,Analgesic
+20,FX020,Diclofenac Sodium Prolonged-release Tablets IP 100 mg,10's,10.0,Analgesic
+21,FX021,Paracetamol 500 mg + Phenylephrine Hydrochloride 10 mg + Chlorpheniramine Maleate 2 mg Tablets,10's,11.0,Respiratory
+22,FX022,Thyroxine Sodium Tablets IP 50 mcg,100's,60.0,Hormone
+23,FX023,Fexofenadine Hydrochloride Tablets IP 120 mg,10's,28.0,Antiallergic
+24,FX024,Rosuvastatin Tablets IP 10 mg,10's,14.0,Cardiac
+25,FX025,Losartan Potassium Tablets IP 50 mg,10's,11.0,Cardiac
+26,FX026,Ciprofloxacin Tablets IP 500 mg,10's,24.0,Antibiotic
+27,FX027,Calcium 500 mg and Vitamin D3 250 IU Tablets,10's,9.0,Supplement
+28,FX028,Ondansetron Tablets IP 4 mg,10's,7.0,Gastro

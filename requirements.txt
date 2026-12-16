@@ -1,0 +1,12 @@
+pytest
+# Adaptive Data and AutoScientist (scripts 03, 05). The download helper needs 0.9.0 or later.
+adaption>=0.9.0
+# GPU inference and release (scripts 06, 10)
+torch
+transformers
+peft
+accelerate
+huggingface_hub
+kaggle
+# Demo
+gradio

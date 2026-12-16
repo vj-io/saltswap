@@ -1,0 +1,19 @@
+{
+  "_comment": "Map our field names to the headers of the CSVs you downloaded. Check the headers first: they differ between dataset versions.",
+  "brands": {
+    "id": "id",
+    "name": "name",
+    "price": "price(₹)",
+    "discontinued": "Is_discontinued",
+    "manufacturer": "manufacturer_name",
+    "pack": "pack_size_label",
+    "compositions": ["short_composition1", "short_composition2"]
+  },
+  "generics": {
+    "code": "Drug Code",
+    "name": "Generic Name",
+    "unit_size": "Unit Size",
+    "mrp": "MRP",
+    "group": "Group Name"
+  }
+}

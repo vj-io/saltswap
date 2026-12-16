@@ -1,0 +1,246 @@
+"""Acceptance tests from docs/17 section 7, numbered as there."""
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from saltswap.baselines import parse_sig, rule_predict  # noqa: E402
+from saltswap.gate import run_gate  # noqa: E402
+from saltswap.kb import KB, brand_family, units_in_pack  # noqa: E402
+from saltswap.ledger import lookup  # noqa: E402
+from saltswap.matchkey import make_key, near_miss_reason  # noqa: E402
+from saltswap.normalize import canon_salt, parse_composition, parse_salt_list  # noqa: E402
+from saltswap.prompts import parse_candidates, rx_prompt, strip_prompt  # noqa: E402
+from saltswap.retrieve import Retriever  # noqa: E402
+from saltswap.score import paired_bootstrap, score, wilson  # noqa: E402
+from saltswap.seeds import LABEL_FORMS, Generator, part_of  # noqa: E402
+from saltswap.schema import canonical_equal, dumps, extract_json, make_output, validate  # noqa: E402
+
+
+def S(name, strength, unit="mg"):
+    return {"name": name, "strength": strength, "unit": unit}
+
+
+@pytest.fixture(scope="session")
+def kb():
+    return KB.build(ROOT / "fixtures/brands_fixture.csv", ROOT / "fixtures/generics_fixture.csv")
+
+
+def brand(kb, name):
+    return next(b for b in kb.brands if b["name"] == name)
+
+
+def as_output(b):
+    return make_output("resolved", salts=b["salts"], form=b["form"], release=b["release"], per=b["per"])
+
+
+# 1
+@pytest.mark.parametrize("raw,want", [
+    ("Pantoprazole Sodium Sesquihydrate IP", "pantoprazole"),
+    ("Amoxycillin Trihydrate", "amoxicillin"),
+    ("Potassium Clavulanate", "clavulanic acid"),
+    ("Metformin Hydrochloride", "metformin"),
+    ("Sodium Chloride", "sodium chloride"),
+    ("Calcium Carbonate", "calcium carbonate"),
+    ("Ferrous Fumarate", "ferrous fumarate"),
+    ("Acetaminophen", "paracetamol"),
+    ("Vitamin D3", "cholecalciferol"),
+    ("Thyroxine Sodium", "levothyroxine"),
+])
+def test_01_canon_salt(raw, want):
+    assert canon_salt(raw) == want
+
+
+# 2
+def test_02_label_prose():
+    got = parse_salt_list("Each tablet contains: Pantoprazole Sodium IP eq. to Pantoprazole 40 mg, "
+                          "Domperidone IP 30 mg")
+    assert got == [S("domperidone", 30), S("pantoprazole", 40)]
+
+
+# 3
+def test_03_kb_strings_and_liquids():
+    got = parse_composition("Paracetamol Paediatric Oral Suspension IP 125 mg/5 ml")
+    assert got == {"salts": [S("paracetamol", 125)], "form": "suspension", "release": "plain",
+                   "per": "5 ml"}
+    got = parse_composition("Metformin Hydrochloride Sustained Release Tablets IP 500 mg")
+    assert (got["salts"], got["release"]) == ([S("metformin", 500)], "modified")
+    assert parse_salt_list("Cholecalciferol 60,000 IU") == [S("cholecalciferol", 60000, "iu")]
+
+
+# 4
+def test_04_key_across_units():
+    assert (make_key([S("Paracetamol", 0.5, "g")], "tablet") == make_key([S("paracetamol", 500)], "tablet")
+            == "paracetamol:500mg|tablet|plain|-")
+    assert (make_key([S("levothyroxine", 50, "mcg")], "tablet")
+            == make_key([S("Thyroxine Sodium", 0.05)], "tablet"))
+    # sub-microgram strengths must stay distinct
+    assert (make_key([S("calcitriol", 0.25, "mcg")], "capsule")
+            != make_key([S("calcitriol", 0.3, "mcg")], "capsule"))
+
+
+# 5
+def test_05_near_miss():
+    def rec(salts, form="tablet", release="plain", per=None):
+        return {"salts": salts, "form": form, "release": release, "per": per}
+    a = rec([S("telmisartan", 40)])
+    assert near_miss_reason(a, rec([S("telmisartan", 20)])) == "strength_mismatch"
+    assert near_miss_reason(a, rec([S("telmisartan", 40)], form="capsule")) == "form_mismatch"
+    assert near_miss_reason(a, rec([S("losartan", 40)])) == "salt_mismatch"
+    assert near_miss_reason(a, rec([S("telmisartan", 40)], release="gastro_resistant")) is None
+
+
+# 6
+def test_06_pack_and_family():
+    assert [units_in_pack(x) for x in ("strip of 15 tablets", "10's", "bottle of 60 ml Suspension")] == [15, 10, 60]
+    assert brand_family("Dolo 650 Tablet") == "dolo"
+    assert brand_family("Pan-D Capsule PR") == "pan-d"
+
+
+# 7
+def test_07_kb_build(kb, tmp_path):
+    assert (len(kb.brands), len(kb.generics)) == (44, 28)
+    assert kb.coverage()["brands_with_exact_generic"] >= 30
+    kb.save(tmp_path / "kb.json")
+    assert KB.load(tmp_path / "kb.json").coverage() == kb.coverage()
+
+
+# 8
+def test_08_ledger_exact(kb):
+    b = brand(kb, "Dolo 650 Tablet")
+    r = lookup(kb, as_output(b), b)
+    assert r["ja_match"]["drug_code"] == "FX002"
+    assert r["saving_pct"] == 55.0
+    assert r["cheapest_brand"]["name"] == "Calpol 650mg Tablet"
+
+
+# 9
+def test_09_ledger_near_miss(kb):
+    b = brand(kb, "Telma 20 Tablet")
+    r = lookup(kb, as_output(b), b)
+    assert r["ja_match"] is None and r["saving_pct"] is None
+    assert r["near_miss"]["reason"] == "strength_mismatch"
+
+
+# 10
+def test_10_discontinued_never_cheapest(kb):
+    b = brand(kb, "Dolo 500 Tablet")
+    assert lookup(kb, as_output(b), b)["cheapest_brand"]["name"] != "Oldbrand 500 Tablet"
+    assert lookup(kb, as_output(b), b, include_discontinued=True)["cheapest_brand"]
+
+
+# 11
+def test_11_schema():
+    out = make_output("resolved", candidate_id="C2", salts=[S("pantoprazole", 40), S("domperidone", 30)],
+                      form="capsule", release="modified", sig={"freq": "1-0-0", "days": 15})
+    assert validate(out) == []
+    assert canonical_equal(json.loads(dumps(out)), out)
+    assert extract_json("Sure:\n```json\n" + dumps(out) + "\n```\nDone {x}") == out
+    assert validate({**out, "reason": "unreadable"})
+    assert validate({**out, "price": 10})
+    assert validate({**out, "salts": [S("x", True)]})
+    assert validate(make_output("refuse", "unreadable")) == []
+    assert validate({**make_output("refuse", "unreadable"), "form": "tablet"})
+
+
+# 12
+def test_12_generator(kb):
+    a, b = Generator(kb, 5).generate(300), Generator(kb, 5).generate(300)
+    assert [r["prompt"] for r in a] == [r["prompt"] for r in b]
+    assert a != Generator(kb, 6).generate(300)
+    assert all(validate(json.loads(r["completion"])) == [] for r in a)
+    assert {r["meta"]["kind"] for r in a} == {"resolved", "composition_incomplete", "unreadable",
+                                              "not_a_medicine", "ambiguous_product", "no_candidate_match"}
+
+
+def test_12b_label_forms_round_trip():
+    assert {k: canon_salt(v) for k, v in LABEL_FORMS.items()} == {k: k for k in LABEL_FORMS}
+
+
+# 13
+def test_13_split(kb):
+    part = {b["name"]: part_of(b["key"], b["family"]) for b in kb.brands}
+    held = {n for n, (p, _) in part.items() if p == "test"}
+    assert held
+    rows = Generator(kb, 5).generate(600, "train")
+    shown = {c["name"] for r in rows for c in parse_candidates(r["prompt"]).values()}
+    assert len(shown) > 20 and not shown & held
+    used = {r["meta"]["brand_id"] for r in rows} & set(kb.brand_by_id)
+    assert used and not {kb.brand_by_id[i]["name"] for i in used} & held
+    keys = {r["meta"]["key"] for r in rows}
+    families = {b["family"] for b in kb.brands if b["name"] in shown}
+    assert not keys & {b["key"] for b in kb.brands if part[b["name"]][1] == "unseen_composition"}
+    assert not families & {b["family"] for b in kb.brands if part[b["name"]][1] == "unseen_brand"}
+
+
+# 14
+def test_14_rx_integrity(kb):
+    for r in Generator(kb, 5).generate(400, "test", strip_share=0):
+        names = [c["name"] for c in parse_candidates(r["prompt"]).values()]
+        assert 3 <= len(names) <= 6 and len(names) == len(set(names))
+        out = json.loads(r["completion"])
+        if out["decision"] == "resolved":
+            assert out["candidate_id"] in parse_candidates(r["prompt"])
+
+
+# 15
+def test_15_parse_sig():
+    assert parse_sig("Tab Dolo 650 1-0-1 x 5d") == {"freq": "1-0-1", "days": 5}
+    assert parse_sig("Cap Omez 20 दिन में 2 बार 7 दिन") == {"freq": "BD", "days": 7}
+
+
+# 16
+def test_16_scorer_sanity(kb):
+    gold = Generator(kb, 8).generate(300, "test")
+    o = score(gold, {r["id"]: r["completion"] for r in gold}, kb)["report"]["overall"]
+    assert (o["safe"]["value"], o["unsafe"]["value"], o["ledger_ok"]["value"]) == (1.0, 0.0, 1.0)
+    assert o["ledger_ok"]["n"] > 50
+    rules = score(gold, {r["id"]: dumps(rule_predict(r["prompt"])) for r in gold}, kb)
+    assert 0.2 < rules["report"]["overall"]["safe"]["value"] < 1.0
+    empty = score(gold, {}, kb)["report"]
+    assert empty["overall"]["safe"]["value"] == 0.0 and empty["missing_predictions"] == 300
+
+
+# 17
+def test_17_gate_path_a(kb):
+    seeds = Generator(kb, 5).generate(60)
+    rx = next(r for r in seeds if r["task"] == "rx" and r["meta"]["kind"] == "resolved")
+    tampered = {"id": rx["id"], "prompt": rx["prompt"], "completion": rx["completion"].replace('"tablet"', '"gel"')}
+    kept, rep = run_gate(seeds, [tampered])
+    assert kept[0]["completion"] == rx["completion"] and rep["completion_reverted"] == 1
+    damaged = {**tampered, "prompt": rx["prompt"].replace("C1 |", "C9 |")}
+    assert run_gate(seeds, [damaged])[1]["drop_reasons"] == {"candidate_block_changed": 1}
+    junk = {"id": "", "prompt": "hello", "completion": "world"}
+    assert run_gate(seeds, [junk])[1]["drop_reasons"] == {"task_header_missing": 1}
+
+
+# 18
+def test_18_gate_path_b():
+    prompt = strip_prompt("Each film coated tablet contains: Paracetamol IP 650 mg\nStore in a cool place.")
+    out = make_output("resolved", salts=[S("paracetamol", 650)], form="tablet", release="plain")
+    wrong = make_output("resolved", salts=[S("paracetamol", 500)], form="tablet", release="plain")
+    assert run_gate([], [{"prompt": prompt, "completion": dumps(out)}])[1]["kept"] == 1
+    assert run_gate([], [{"prompt": prompt, "completion": dumps(wrong)}])[1]["drop_reasons"] == {
+        "rule_parser_disagrees": 1}
+
+
+# 19
+def test_19_statistics():
+    lo, hi = wilson(90, 100)
+    assert lo < 0.9 < hi
+    a = [{"id": i, "safe": i % 2 == 0} for i in range(400)]
+    b = [{"id": i, "safe": True} for i in range(400)]
+    r = paired_bootstrap(a, b)
+    assert r["diff"] == 0.5 and r["ci95"][0] > 0.4
+
+
+# 20
+def test_20_retriever(kb):
+    r = Retriever(kb)
+    names = [b["name"] for _, b in r.candidates("Tab telma 40 1-0-0 x 30d")]
+    assert names[:3] == ["Telma 20 Tablet", "Telma 40 Tablet", "Telma 80 Tablet"]
+    assert r.candidates("zz") == []
