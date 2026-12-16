@@ -120,6 +120,9 @@ def test_08_ledger_exact(kb):
     assert r["ja_match"]["drug_code"] == "FX002"
     assert r["saving_pct"] == 55.0
     assert r["cheapest_brand"]["name"] == "Calpol 650mg Tablet"
+    sys.path.insert(0, str(ROOT / "app"))
+    from look import answer
+    assert f'Calpol 650mg Tablet, ₹{r["cheapest_brand"]["mrp_per_unit"]:.2f} per tablet' in answer(as_output(b), r)  # never a pack price
 
 
 # 9

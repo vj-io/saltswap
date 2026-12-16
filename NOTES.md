@@ -165,6 +165,11 @@ rows and has **no Adaptive Data rows** in it. A and C are reported as ablations.
 
 Systems on the test set, fixed now: rules, base_zero, base_few, A, B, C. Each is scored once. Nothing is added later.
 
+Test run, 17 December. 01:42 IST: the 600 test rows went to a private Kaggle dataset, as agreed (same SHA-256; a logged-out
+visit gets 404). 01:53: the exact test job, pointed at the dev rows first, gave back 1,499 of 1,500 stored answers word for
+word across the five model systems (one `base_zero` row differs: 36.3 against 36.0) and loaded all three adapters. Library
+versions are pinned to transformers 5.27.1 and peft 0.22.0. The test job differs from the rehearsal only in the file name.
+
 Demo examples, 17 December 00:20 IST: the rule "first dev label of each kind and noise level" first picked Riomet Trio,
 a name that points to a third drug our source does not list. Brands with two listed ingredients are now skipped, for
 safety and not for accuracy (the model read that label correctly). The page says its label text is generated.
@@ -276,3 +281,7 @@ deleted. `app/cached_examples.json` must be written from real predictions.
   measure. Best settings: LoRA r 64, alpha 128, dropout 0.05, learning rate 2e-4, 3 epochs. The download is a PEFT
   adapter (340 MB), not full weights, and names `togethercomputer/Qwen3.5-4B` as its base; `10_release_check.py --fix`
   points it at `Qwen/Qwen3.5-4B`. Launch A and C before about 15:00 on 17 December to leave time to score and publish.
+
+17 December 01:46 IST. Demo card: the "lowest listed brand" line showed a pack price without its size next to per-unit
+prices, so a small pack looked cheap. It now shows the price per unit. Checked in a browser at phone width in the light
+theme: no sideways scroll, the keyboard focus ring shows, the text box has its label.

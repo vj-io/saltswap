@@ -153,7 +153,7 @@ def answer(out, r):
         led += '<p class="ss-note">Coating is not confirmed as the same. Ask the pharmacist.</p>'
     if r["cheapest_brand"]:
         b = r["cheapest_brand"]
-        led += f'<p class="ss-note">Lowest listed brand price: {escape(b["name"])}, ₹{b["mrp"]}.</p>'
+        led += f'<p class="ss-note">Lowest listed brand price: {escape(b["name"])}, ₹{b["mrp_per_unit"]:.2f} per {unit}.</p>'
     return (f'<section class="ss"><div class="ss-card"><div class="ss-top">{stage(len(out["salts"]), out["form"])}'
             f'<div><h2>Read from the label</h2><ul class="ss-salts">{salts}</ul><p class="ss-form">{escape(form)}</p></div></div>'
             f'<div class="ss-ledger"><h2>Same composition on the price lists</h2>{led}</div></div></section>')
