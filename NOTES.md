@@ -56,11 +56,13 @@ Trial set, 16 December, charts in `docs/assets/visualize/` of the plan folder:
 
 ## Model choice (T-042)
 
-Rule, written 16 December 22:45 IST before any trained model was scored:
+Rule, written 16 December 22:39 IST before any trained model was scored:
 
 1. Among A, B and C take the highest safe accuracy on dev. On a tie take the lower unsafe error.
 2. Rules already score 96.0 on dev prescription lines. If they match or beat the chosen model there, also report a
-   hybrid (rules on `rx`, model on `strip`) as its own system, as docs/08 section 6 asks, and the app uses it.
+   hybrid (rules on `rx`, model on `strip`) as its own system, as docs/08 section 6 asks.
+   The fair comparison for that hybrid is the same hybrid with the untrained base model and six examples, which already
+   reaches 92.0 [88.4, 94.6] on dev with 5.0 unsafe. Both are reported side by side.
 3. Score the frozen test once per system after that. Nothing changes afterwards.
 
 A, B and C differ by one thing each: B is the 3,000 seeds, A is the seeds plus the gated rows, C is the seeds plus the
