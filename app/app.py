@@ -8,7 +8,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+sys.path[:0] = [str(ROOT), str(ROOT / "scripts"), str(ROOT / "app")]
+import look  # noqa: E402
 from saltswap.kb import KB  # noqa: E402
 from saltswap.ledger import lookup  # noqa: E402
 from saltswap.prompts import strip_prompt, strip_text  # noqa: E402
@@ -16,7 +17,7 @@ from saltswap.schema import extract_json, validate  # noqa: E402
 
 REAL_KB, CACHE = ROOT / "data/kb/kb.json", ROOT / "app/cached_examples.json"
 ADAPTER = os.environ.get("SALTSWAP_ADAPTER")
-BANNER = "## ⚠️ Prices and product codes below are invented test data"
+BANNER = "Prices and product codes below are invented test data."
 WHY = {"composition_incomplete": "the printed composition is incomplete", "unreadable": "the text is not readable",
        "not_a_medicine": "this is not a medicine label", None: "the answer was not in the agreed format"}
 
@@ -36,30 +37,13 @@ def notice(kb, real):
 
 
 def ledger_view(kb, raw):
-    """Markdown for the ledger panel. Anything but a valid resolved answer gives no suggestion."""
+    """HTML for the answer panel. Anything but a valid resolved answer gives no suggestion."""
     out = extract_json(raw or "")
     if out is None or validate(out):
-        return f"**No suggestion:** {WHY[None]}."
+        return look.refusal(WHY[None])
     if out["decision"] != "resolved":
-        return f"**No suggestion:** {WHY.get(out['reason'], out['reason'])}."
-    r, rows = lookup(kb, out), []
-    if r["ja_match"]:
-        g = r["ja_match"]
-        rows.append(("Jan Aushadhi product, same composition",
-                     f"{g['name']} (code {g['drug_code']}), ₹{g['mrp']} for {g['unit_size']}"))
-        if r["saving_pct"] is not None:
-            rows.append(("Difference per unit against the median listed brand", f"{r['saving_pct']}%"))
-    else:
-        rows.append(("Jan Aushadhi product, same composition", "none listed"))
-        if r["near_miss"]:
-            rows.append(("Nearest listed product, **not offered**",
-                         f"{r['near_miss']['name']}: {r['near_miss']['reason'].replace('_', ' ')}"))
-    if r["cheapest_brand"]:
-        rows.append(("Lowest listed brand price", f"{r['cheapest_brand']['name']}, ₹{r['cheapest_brand']['mrp']}"))
-    md = "\n".join(["| | |", "|---|---|"] + [f"| {a} | {b} |" for a, b in rows])
-    if r["note"] == "coating_check":
-        md += "\n\nCoating is not confirmed as the same. Ask the pharmacist."
-    return md
+        return look.refusal(WHY.get(out["reason"], out["reason"].replace("_", " ")))
+    return look.answer(out, lookup(kb, out))
 
 
 def main():
@@ -76,24 +60,36 @@ def main():
         hit = cache.get(prompt, {})
         raw = generate(*live, [[{"role": "user", "content": prompt}]])[0] if live else hit.get("saltswap")
         if raw is None:
-            return "", "", "This page runs on saved answers. Pick one of the examples."
+            return "", "", '<p class="ss">This page runs on saved answers. Pick one of the examples.</p>'
         return raw, hit.get("base", "No saved base-model answer for this text."), ledger_view(kb, raw)
 
+    font = gr.themes.GoogleFont
+    theme = gr.themes.Base(primary_hue="teal", neutral_hue="stone", text_size="lg", radius_size="lg",
+                           font=[font("Inter Tight", [400, 600, 700, 800, 900]), font("Mukta", [700, 800]), "sans-serif"],
+                           font_mono=[font("DM Mono"), "monospace"]).set(
+        body_background_fill="#F4EFE2", body_background_fill_dark="#0A1614",
+        block_background_fill="#FBF8EF", block_background_fill_dark="#10201D",
+        input_background_fill="#FFFFFF", input_background_fill_dark="#0A1614",
+        border_color_primary="#D8D0BC", border_color_primary_dark="#2E4641",
+        button_primary_background_fill="#005A50", button_primary_background_fill_dark="#15776A",
+        button_primary_background_fill_hover="#00463F", button_primary_background_fill_hover_dark="#005A50",
+        button_primary_text_color="#FBF8EF", button_primary_text_color_dark="#FBF8EF")
     with gr.Blocks(title="SaltSwap", analytics_enabled=False) as demo:
-        gr.Markdown("# SaltSwap\nReads the composition from medicine label text, or says why it cannot.")
-        if not real:
-            gr.Markdown(BANNER)
-        box = gr.Textbox(label="Label text", lines=5)
-        go = gr.Button("Read label", variant="primary")
-        ledger = gr.Markdown()
-        with gr.Row():
+        gr.HTML(look.hero(None if real else BANNER), padding=False)
+        box = gr.Textbox(label="Text from the strip or bottle", lines=5)
+        go = gr.Button("Read label", variant="primary", size="lg")
+        panel = gr.HTML(padding=False)
+        examples = gr.Column()
+        with gr.Accordion("What each model returned", open=False), gr.Row():
             tuned = gr.Textbox(label="SaltSwap", lines=6)
             base = gr.Textbox(label="Base model, same prompt", lines=6)
         if cache:
-            gr.Examples([strip_text(p) for p in cache if strip_text(p)], box)
-        gr.Markdown(notice(kb, real))
-        go.click(run, box, [tuned, base, ledger], api_name=False)
-    demo.launch()
+            with examples:
+                gr.Examples([strip_text(p) for p in cache if strip_text(p)], box, [tuned, base, panel], run,
+                            run_on_click=True, cache_examples=False, label="Pick a label to read")
+        gr.HTML(f'<p class="ss ss-foot">{notice(kb, real)}</p>', padding=False)
+        go.click(run, box, [tuned, base, panel], api_name=False)
+    demo.launch(theme=theme, css=look.CSS)
 
 
 if __name__ == "__main__":

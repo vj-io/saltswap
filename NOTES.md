@@ -97,3 +97,9 @@ deleted. `app/cached_examples.json` must be written from real predictions.
   Distinct prompts 3000/300/600, no prompt shared between splits; no held-out key or brand appears in training rows.
 - Selection rule, written before any model was scored: highest dev safe accuracy; tie-break lower dev unsafe error. The
   chosen run is written here before the test set is scored. Test is scored once per system.
+- Design chosen for app, cards and film: Opuscar "Pictogram Motion" (square-grid pattern, flat pill and bottle
+  pictograms, large title with a Hindi line), with the scan-line reveal from "Security X-ray" for the moment the label
+  is read. Colour meanings are fixed: marigold = salt read, green = Jan Aushadhi price, coral = no answer.
+- Generated labels carry real brand names with the composition the public list gives. That list stops at two
+  ingredients, so a generated label can differ from the real product (Riomet Trio). Cards must say label text is
+  generated. Demo examples come from dev rows whose product is completely listed.
