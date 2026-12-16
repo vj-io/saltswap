@@ -75,11 +75,36 @@ intervals.
 
 ## Training data
 
-[FILL training data counts]
+3,000 generated rows: 1,317 strip labels and 1,683 prescription lines, in English, Hindi-mixed and Hinglish text. 2,270
+have an answer, 730 call for a refusal or a question back. Every label comes from the public product lists the prompt
+was written from. The same generator wrote the training and the test rows.
+
+**No Adaptive Data rows are in this model.** They were tried in two other runs and scored lower on the practice set, so the
+rule written down before scoring picked this one. Those rows are published in the dataset.
 
 ## How Adaption was used
 
-[FILL tools]
+- **AutoScientist** trained three versions from the same start recipe. This one ran 3 iterations and ended at rank 64,
+  alpha 128, learning rate 2e-4, 3 epochs.
+- **Adaptive Data** reworded the 3,000 rows and translated part of them into Hindi, Tamil and Bangla: 4,908 rows came
+  back, 2,759 passed the gate. A kept row gets its known answer back.
+- **Visualize** showed the quality score falling from 9.0 to 6.8 after adaptation while the medicine choice mostly held.
+  That is why only wording and language were taken from the platform.
+
+| Trained on | Practice set, 300 rows | Reworded requests, 247 rows | Platform win rate |
+|---|---|---|---|
+| Own rows only (this model) | 98.0 [95.7, 99.1] | 94.3 [90.7, 96.6] | 56.6 |
+| Own rows + gated rows | 96.0 [93.1, 97.7] | 94.3 [90.7, 96.6] | 43.1 |
+| Own rows + the same rows, ungated | 95.3 [92.3, 97.2] | 2.8 [1.4, 5.7] | 56.6 |
+
+Safe accuracy in percent with Wilson 95% intervals. What this shows:
+
+- The added rows did not raise the score. The three runs ended on different recipes and iteration counts, so this is not
+  proof about the data alone.
+- Training on the platform's free-form answers broke the output format as soon as a request was worded differently.
+  Putting the known answer back prevented that. On the fixed wording the gate made no measurable difference.
+- The reworded requests cover products from the training rows. They test wording and language, not new medicines.
+- The platform's win rate did not track these scores. Each is measured on its own run's data.
 
 ## Limitations
 

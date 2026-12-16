@@ -37,8 +37,10 @@ label or prescription line ──► SaltSwap-4B ──► {"decision": "resolve
 2. `saltswap/seeds.py` writes prompts from it. Labels are exact by construction. Test brands and compositions never
    appear in training.
 3. Adaptive Data rewords the training rows and translates part of them into Hindi, Tamil and Bangla.
-4. `saltswap/gate.py` keeps a returned row only when code can derive its label again.
-5. AutoScientist trains on the kept rows. The model is chosen on the dev set with `scripts/08_score.py`.
+4. `saltswap/gate.py` keeps a returned row only when its facts survived, and puts the known answer back.
+5. AutoScientist trains three models: on our own rows alone, with the gated rows added, and with the ungated rows added.
+   The dev set picks the release with `scripts/08_score.py`. It picked the first: **the released model contains no
+   Adaptive Data rows.**
 
 ## Reproduce
 

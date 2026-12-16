@@ -72,7 +72,9 @@ Model: [webov/saltswap-4b](https://huggingface.co/webov/saltswap-4b).
 | Unseen composition / unseen brand / no product | – | – | 103 / 169 / 28 | 239 / 325 / 36 |
 
 The gated training file holds 2,999 seeds (one prompt occurred twice) and 2,512 reworded or translated rows. A further
-247 gated rows, from every tenth seed, are kept apart to test new wording and are in no training file.
+247 gated rows, from every tenth seed, are kept apart to test new wording and are in no training file. The released model
+[webov/saltswap-4b](https://huggingface.co/webov/saltswap-4b) was trained on `seeds_train.jsonl` alone, which scored best on
+the practice set. Its card compares the three runs.
 
 ## Sources and licence
 
