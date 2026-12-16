@@ -105,4 +105,6 @@ Adaptive Data and put our own known answer back in every kept row.
 Code: Apache-2.0. Data: CC BY-SA 4.0, derived from the
 [A-Z Medicine Dataset of India](https://www.kaggle.com/datasets/shudhanshusingh/az-medicine-dataset-of-india)
 (CC BY-SA 4.0) and the product and MRP list on [janaushadhi.gov.in](https://janaushadhi.gov.in), both downloaded
-2026-12-16. Brand names appear as product data. Not affiliated with any manufacturer, with PMBJP, or with any pharmacy.
+2026-12-16. Neither source file is included here. The Jan Aushadhi
+[copyright page](https://janaushadhi.gov.in/copyright) asks for permission by email before its material is reproduced, so
+download the list from the site yourself to build the knowledge base. Brand names appear as product data. Not affiliated with any manufacturer, with PMBJP, or with any pharmacy.

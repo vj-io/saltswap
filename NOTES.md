@@ -325,3 +325,9 @@ How the two slice comparisons in the cards were made: `saltswap.score.paired_boo
 `runs/results_test/rows_rules.jsonl` and `rows_saltswap.jsonl`, filtered to `task == rx` (345 rows) and to
 `task == strip, noise == medium` (44 rows). The second slice is under the 50-row floor the scorer uses for reading slices,
 so the card says so beside its "yes".
+
+17 December. Licences read on their own pages: A-Z Medicine Dataset of India, CC BY-SA 4.0 (Kaggle); Qwen3.5-4B, Apache-2.0
+(Hugging Face). **Surprise:** janaushadhi.gov.in/copyright allows free reproduction "after taking proper permission" by
+email, with the source acknowledged. The plan had it as a government publication with no condition. The list is not in the
+repository or in either release folder; only compositions (309 training rows, 36 practice rows) and one worked price in
+the film and demo come from it. The cards now say this.

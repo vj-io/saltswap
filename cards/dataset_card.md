@@ -81,6 +81,9 @@ the practice set. Its card compares the three runs.
 - [A-Z Medicine Dataset of India](https://www.kaggle.com/datasets/shudhanshusingh/az-medicine-dataset-of-india),
   CC BY-SA 4.0, downloaded 2026-12-16.
 - Product and MRP list of PMBJP (Jan Aushadhi), [janaushadhi.gov.in](https://janaushadhi.gov.in), downloaded 2026-12-16.
+  The list itself is not included. 309 of the 3,000 training rows and 36 of the 300 practice rows describe a composition
+  that came from it. Its [copyright page](https://janaushadhi.gov.in/copyright) asks for permission by email before its
+  material is reproduced, and for the source to be acknowledged. Check that page before you reuse the list.
 
 Released under CC BY-SA 4.0. Brand names appear as product data. Not affiliated with any manufacturer or with PMBJP.
 
