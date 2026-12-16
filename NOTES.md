@@ -103,3 +103,6 @@ deleted. `app/cached_examples.json` must be written from real predictions.
 - Generated labels carry real brand names with the composition the public list gives. That list stops at two
   ingredients, so a generated label can differ from the real product (Riomet Trio). Cards must say label text is
   generated. Demo examples come from dev rows whose product is completely listed.
+- Gate: rows that Adaptive Data invents are now also dropped when they teach a composition or brand family reserved for
+  the test set (`held_out_product`, test 26). Before, only identical prompts were removed. Added before any adapted row
+  was read.

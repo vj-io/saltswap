@@ -4,9 +4,11 @@ import re
 from collections import Counter
 
 from .baselines import rule_predict
+from .kb import brand_family
 from .normalize import fold_digits
-from .prompts import candidate_block, rx_line, strip_text, task_of
+from .prompts import candidate_block, parse_candidates, rx_line, strip_text, task_of
 from .schema import canonical_equal, dumps, extract_json, output_key, validate
+from .seeds import part_of
 
 
 def _numbers(text):
@@ -35,6 +37,18 @@ def check_seeded(seed, prompt):
     return None
 
 
+def held_out_product(prompt, out):
+    """True when an invented row teaches a composition or brand family reserved for the test set."""
+    # ponytail: the first label line is taken as the brand name; a label without one, or with
+    # its lines shuffled, is dropped by chance 15% of the time
+    if out["candidate_id"]:
+        names = [parse_candidates(prompt)[out["candidate_id"]]["name"]]
+    else:
+        names = [x for x in (strip_text(prompt) or "").splitlines() if x.strip()][:1]
+        names += [re.sub(r"\S*\d\S*", " ", n) for n in names]  # read past damage such as "4O TA8LET"
+    return any(part_of(output_key(out), brand_family(n))[0] == "test" for n in names or [""])
+
+
 def check_unseeded(prompt, completion):
     """Path B: keep only what the rules parser reads the same way."""
     if task_of(prompt) is None:
@@ -51,7 +65,7 @@ def check_unseeded(prompt, completion):
         return "rule_parser_disagrees"
     if out["candidate_id"] != rule["candidate_id"]:
         return "rule_parser_disagrees"
-    return None
+    return "held_out_product" if held_out_product(prompt, out) else None
 
 
 def run_gate(seeds, adapted, id_field="id"):

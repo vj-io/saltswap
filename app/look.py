@@ -15,8 +15,8 @@ CSS = """
 .gradio-container{max-width:1120px!important;margin:0 auto!important}
 .gradio-container .html-container{padding:0!important}
 .ss{--ink:#10211E;--paper:#FBF8EF;--soft:#EFE9DA;--quiet:#4D5F5A;--teal:#005A50;--teal-ink:#005A50;--coral:#B23A17;
-  --line:#D8D0BC;color:var(--ink);font-size:17px;line-height:1.45}
-.dark .ss{--ink:#F6F1E3;--paper:#10201D;--soft:#1A2E2A;--quiet:#B4C4BE;--teal:#15776A;--teal-ink:#7FD6C4;--coral:#FF9A7A;--line:#2E4641}
+  --line:#D8D0BC;--ja:#146C43;color:var(--ink);font-size:17px;line-height:1.45}
+.dark .ss{--ink:#F6F1E3;--paper:#10201D;--soft:#1A2E2A;--quiet:#B4C4BE;--teal:#15776A;--teal-ink:#7FD6C4;--coral:#FF9A7A;--line:#2E4641;--ja:#4CC38A}
 .ss *{box-sizing:border-box}
 .ss-hero{position:relative;overflow:hidden;border-radius:20px;background:#005A50;color:#FBF8EF;min-height:232px;
   display:flex;align-items:flex-end}
@@ -47,7 +47,7 @@ CSS = """
 .ss-bar small{grid-column:1/-1;color:var(--quiet);font-size:15px}
 .ss-track{grid-column:1/-1;height:18px;border-radius:9px;background:var(--line)}
 .ss-fill{height:100%;border-radius:9px;min-width:18px;background:var(--quiet)}
-.ss-fill.ja{background:#1E8F5B}
+.ss-fill.ja{background:var(--ja)}
 .ss-diff{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:4px 0 0}
 .ss-note{margin:10px 0 0;color:var(--quiet);font-size:16px}
 .ss-foot{color:var(--quiet);font-size:15px}

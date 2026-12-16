@@ -2,6 +2,7 @@
 import csv
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -10,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from saltswap.baselines import parse_sig, rule_predict  # noqa: E402
-from saltswap.gate import run_gate  # noqa: E402
+from saltswap.gate import check_unseeded, run_gate  # noqa: E402
 from saltswap.kb import KB, brand_family, load_brands, load_columns, load_generics, units_in_pack  # noqa: E402
 from saltswap.ledger import lookup  # noqa: E402
 from saltswap.matchkey import make_key, near_miss_reason  # noqa: E402
@@ -319,3 +320,15 @@ def test_25_held_out_answers_are_never_training_products(kb):
     rows = [g.rx_row("test") for _ in range(400)]
     picked = [r for r in rows if r["meta"]["kind"] == "resolved"]
     assert len(picked) > 100 and all(r["meta"]["slice"] != "train" for r in picked)
+
+
+def test_26_gate_refuses_invented_rows_about_held_out_products(kb):
+    def verdicts(part):
+        rows = [r for r in Generator(kb, 21).generate(200, part) if r["meta"]["kind"] == "resolved"]
+        return [(r["meta"], check_unseeded(r["prompt"], r["completion"])) for r in rows]
+    test, train = verdicts("test"), verdicts("train")
+    # A generic's label carries no brand name, so only its composition can be held out.
+    assert all(m["source"] == "ja" and m["slice"] == "unseen_brand" for m, why in test if why is None)
+    assert sum(why == "held_out_product" for _, why in test) > 40
+    lost, kept = (sum(why == w for _, why in train) for w in ("held_out_product", None))
+    assert kept > 40 and lost < 0.1 * kept
