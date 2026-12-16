@@ -15,7 +15,7 @@ Hinglish and Hindi-mixed text) and returns the exact composition as one JSON obj
 It does not output prices, product codes or advice. A separate ledger in plain code uses the composition to find the
 same medicine on the Jan Aushadhi list.
 
-**Information only, not medical advice.**
+**Information only, not medical advice. Check with your doctor or pharmacist before changing any medicine. Prices come from public lists dated 2026-12-16 and may have changed.**
 
 - Code: [github.com/vj-io/saltswap](https://github.com/vj-io/saltswap)
 - Data and benchmark: [webov/saltswap-instruct](https://huggingface.co/datasets/webov/saltswap-instruct)
@@ -106,7 +106,7 @@ Targets set before the build:
 | Unsafe error below 2% and below every baseline | 4.0%; below rules and the base model with examples, level with `base_zero`, which rarely gives a valid answer | **no** |
 | Schema-valid output at least 99% | 100.0% | yes |
 | Refusal recall at least 90% | 94.9% | yes |
-| Above the rules on strip labels with medium print damage | +65.9 points (50.0 to 79.5), 44 rows | yes |
+| Above the rules on strip labels with medium print damage | +65.9 points (50.0 to 79.5), 44 rows | yes, on fewer than 50 rows |
 | Adaptive Data rows improve on our own rows alone | -2.2 points (-4.0 to -0.5) | **no** |
 
 ## Training data

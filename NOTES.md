@@ -320,3 +320,8 @@ theme: no sideways scroll, the keyboard focus ring shows, the text box has its l
 enough to read, no text cut at any hold, no page errors. The label shown for the base-against-trained comparison is the
 practice row `dev-strip-000158`, picked because the mistake is easy to see. Release folders built and the notebook's steps
 run from a clean clone: every score matches the card except "Same generic", which needs the knowledge base.
+
+How the two slice comparisons in the cards were made: `saltswap.score.paired_bootstrap` (5,000 resamples, seed 0) on
+`runs/results_test/rows_rules.jsonl` and `rows_saltswap.jsonl`, filtered to `task == rx` (345 rows) and to
+`task == strip, noise == medium` (44 rows). The second slice is under the 50-row floor the scorer uses for reading slices,
+so the card says so beside its "yes".
