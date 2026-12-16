@@ -334,3 +334,35 @@ the film and demo come from it. The cards now say this.
 
 17 December 05:40 IST. The person approved publishing everything, the 600 test rows included. The notebook now names one
 tag, `v1.0`, for the code, the dataset and the model, so a later version cannot change its table.
+
+## Round 2 (17 December, from 05:45 IST)
+
+The person asked for a better model before anything is published: aim for more than 99.5% safe accuracy, use the Adaption
+tools and credits fully, and publish only the best version. GitHub had been public for a few minutes and is private again.
+Approved: spending the remaining Adaption credits on this, every quote logged.
+
+**Why more rows.** From practice rows only: B's six misses on `dev` are three long or unseen ingredient names, two near-miss brands and
+one release word. B's training loss ended near 0.001, so it has already learned its 3,000 rows by heart, and those rows
+name 528 of the 1,511 ingredients on the training side. More passes over the same rows cannot help. Wider rows can.
+
+**New sets** (`scripts/14_round2_sets.py`, `data/seeds/manifest_round2.json`), generator 1.3.0:
+
+- `train2`: 16,000 rows, 1,440 ingredient names. Half the products are drawn evenly over ingredient names, forms and
+  release types, and half the candidate lists hold the closest look-alikes (`spread`, test 28). With `spread` at 0 the
+  generator writes the same rows as before: `dev` was rebuilt and is identical.
+- `dev2`: 1,500 practice rows from the held-out side, original mix, seed 3007. `dev` has 300 rows and B misses six, too few
+  to rank new models.
+- Label check on `train2`: 1 of 8,275 prescription rows has a faulty label ("Arium 25mg/ml" beside "Arium 50mg"; the
+  family name keeps "ml"). None in `dev` or `dev2`. Left as it is.
+
+**Rule, written before any round 2 model is trained and before anything is scored on `dev2`:**
+
+1. Rank systems on `dev2` by safe accuracy; on a tie take the lower unsafe error.
+2. A new system replaces B only if its paired gain over B on `dev2` has a 95% interval above zero.
+3. Checks written in code around the model (for example, copying the composition from the chosen candidate) count as their
+   own system. The model alone is always reported beside it.
+4. After the choice, a second test set is written once: 1,500 rows, held-out side, original mix, seed 4007. Rules, the base
+   model with examples, B and the chosen system are each scored on it once. It is the main result.
+5. The chosen system is also scored once on the first test set. That set was already scored in round 1 and its slices were
+   read, so the number carries that note.
+6. Choose by 17:00 IST on 17 December, whatever the score is then. No scoring rule, gate rule or match key changes.

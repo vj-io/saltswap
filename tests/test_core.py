@@ -357,3 +357,12 @@ def test_27_platform_download_is_tied_back_to_its_seeds(kb):
     assert platform_rows([adapted], seeds) == [{k: rx[k] for k in ("id", "prompt", "completion")}]
     invented = platform_rows([{"id": "", "prompt": "hi", "enhanced_prompt": "hello", "enhanced_completion": "world"}], seeds)
     assert invented == [{"id": "", "prompt": "hello", "completion": "world"}]
+
+
+def test_28_spread_changes_training_rows_only(kb):
+    plain = [Generator(kb, 5).generate(60, part) for part in ("train", "test")]
+    assert [Generator(kb, 5, spread=0.0).generate(60, part) for part in ("train", "test")] == plain
+    wide = Generator(kb, 5, spread=1.0).generate(60, "train")
+    assert wide != plain[0]
+    for r in wide:  # spreading never reaches a product reserved for the test side
+        assert r["meta"]["slice"] in ("train", "none")

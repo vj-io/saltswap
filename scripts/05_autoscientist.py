@@ -35,6 +35,8 @@ def main():
     p.add_argument("--general-rows", type=int, help="default: the configured share of the final mix")
     p.add_argument("--domain-rows", type=int, default=0)
     p.add_argument("--warm-start", help="Hugging Face repo of a published adapter")
+    p.add_argument("--hyperparams", type=json.loads, help="JSON; fields left out are chosen by the platform")
+    p.add_argument("--max-iterations", type=int)
     p.add_argument("--no-wait", action="store_true")
     p.add_argument("--run-id", help="resume waiting for a launched run")
     a = p.parse_args()
@@ -58,9 +60,11 @@ def main():
     dataset_id = a.dataset_id or upload(c, a.csv, f"saltswap-{a.name}")
     args = {"dataset_id": dataset_id, "model": a.model or cfg["base_model"], "training_method": "instruction",
             "column_mapping": {"prompt": "original_prompt", "completion": "original_completion"},  # names after a raw upload
-            "max_iterations": auto["max_iterations"], "target_win_rate": auto["target_win_rate"],
+            "max_iterations": a.max_iterations or auto["max_iterations"], "target_win_rate": auto["target_win_rate"],
             "augmentation_domain_rows": a.domain_rows, "augmentation_general_rows": general,
             "idempotency_key": f"saltswap-{a.name}"}
+    if a.hyperparams:
+        args["hyperparams"] = a.hyperparams
     if a.warm_start:
         args["warm_start"] = {"hf_repo": a.warm_start}
     run = c.autoscientist.create(**args)

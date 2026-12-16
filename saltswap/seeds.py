@@ -13,7 +13,7 @@ from .prompts import rx_prompt, strip_prompt
 from .retrieve import letters
 from .schema import dumps, make_output, output_key
 
-GENERATOR_VERSION = "1.2.1"
+GENERATOR_VERSION = "1.3.0"
 SPLIT_SALT = "saltswap-v1"
 SMUDGE = "#~▒?"
 
@@ -166,8 +166,12 @@ def _usable(b):
 
 
 class Generator:
-    def __init__(self, kb, seed=7, split_salt=SPLIT_SALT):
-        self.kb, self.rng, self.count = kb, random.Random(f"saltswap|{seed}"), 0
+    """`spread` is for training rows only: that share of products is drawn evenly over ingredient
+    names and over form and release, and that share of candidate lists holds the closest
+    look-alikes. At 0 the rows are the ones generator 1.2.1 writes."""
+
+    def __init__(self, kb, seed=7, split_salt=SPLIT_SALT, spread=0.0):
+        self.kb, self.rng, self.count, self.spread = kb, random.Random(f"saltswap|{seed}"), 0, spread
         self.brands = {"train": [], "test": []}
         self.generics = {"train": [], "test": []}
         self.slice_of = {}
@@ -193,6 +197,14 @@ class Generator:
                 fams[b["family"]].append(b)
                 heads[letters(b["family"])[:3]].append(b)
             self.by_family[part], self.by_head[part] = fams, heads
+        self.groups = {}
+        for part, pool in self.brands.items() if spread else ():
+            names, kinds = defaultdict(list), defaultdict(list)
+            for b in pool:
+                kinds[b["form"], b["release"]].append(b)
+                for s in b["salts"]:
+                    names[s["name"]].append(b)
+            self.groups[part] = [list(names.values()), list(kinds.values())]
 
     # ---- shared -------------------------------------------------------------------------
 
@@ -209,13 +221,20 @@ class Generator:
 
     # ---- strip --------------------------------------------------------------------------
 
+    def _brand(self, pool):
+        rng = self.rng
+        if self.spread and rng.random() < self.spread:
+            names, kinds = self.groups[pool]
+            return rng.choice(rng.choice(names if rng.random() < 0.7 else kinds))
+        return rng.choice(self.brands[pool])
+
     def _product(self, pool):
         rng = self.rng
         if self.generics[pool] and (rng.random() < 0.25 or not self.brands[pool]):
             g = rng.choice(self.generics[pool])
             ref = "ja:" + g["drug_code"]
             return {**g, "title": "", "manufacturer": "", "ref": ref, "source": "ja"}
-        b = rng.choice(self.brands[pool])
+        b = self._brand(pool)
         return {**b, "title": b["name"], "ref": b["brand_id"], "source": "brand"}
 
     def _strength(self, value, unit, form):
@@ -406,6 +425,9 @@ class Generator:
         rng, out, names = self.rng, [], set()
         head = list(self.by_head[pool].get(letters(target["family"])[:3], [])) if target else []
         rng.shuffle(head)
+        if self.spread and target and rng.random() < self.spread:
+            fam = letters(target["family"])
+            head = sorted(head[:300], key=lambda b: -similar(letters(b["family"]), fam))
         want_alike = rng.randint(1, n) if n else 0
         for b in head[:50]:
             if len(out) >= want_alike:
@@ -477,7 +499,7 @@ class Generator:
             line, lang = self._advice()
             block = self._distractors(pool, None, total, lambda b: False)
             return self._row(part, "rx", rx_prompt(line, _ids(block)), make_output("refuse", kind), lang=lang)
-        target = rng.choice(self.brands[pool])
+        target = self._brand(pool)
         fam = letters(target["family"])
         if kind == "no_candidate_match":
             def blocked(b):  # nothing a reader could take for the named brand

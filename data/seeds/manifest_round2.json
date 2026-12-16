@@ -1,0 +1,22 @@
+{
+  "dev2": {
+    "part": "dev",
+    "rows": 1500,
+    "seed": 3007,
+    "spread": 0.0,
+    "generator": "1.3.0",
+    "ingredient_names": 369,
+    "prompts_avoided": 3900,
+    "sha256": "971f0ae97f0cb6a18d0d2fd1a697d591119aa3feeb44c353b0c1bfa41ef21744"
+  },
+  "train2": {
+    "part": "train",
+    "rows": 16000,
+    "seed": 11,
+    "spread": 0.5,
+    "generator": "1.3.0",
+    "ingredient_names": 1440,
+    "prompts_avoided": 5400,
+    "sha256": "46c3134965d10dfa9f013bca5e00639f1acd6717fc79604cd9fbe6d2f9a0b196"
+  }
+}
