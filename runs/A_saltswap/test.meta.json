@@ -1,0 +1,21 @@
+{
+  "gold_sha256": "8057066badb22beb4f1a07ea4039d535b1b3a8d66e3ad5d13c5a15bc8c629845",
+  "rows": 600,
+  "seconds": 630,
+  "args": {
+    "gold": "/kaggle/input/datasets/vaibhav2105/saltswap-test/test_frozen.jsonl",
+    "base": "Qwen/Qwen3.5-4B",
+    "adapter": "/kaggle/input/datasets/vaibhav2105/saltswap-adapter-a",
+    "few_shot": 0,
+    "examples": "data/seeds/seeds_train.jsonl",
+    "describe_schema": false,
+    "max_new_tokens": 256,
+    "batch_size": 8,
+    "out": "/kaggle/working/runs/A_saltswap/test.jsonl"
+  },
+  "versions": {
+    "torch": "2.11.0+cu130",
+    "transformers": "5.27.1",
+    "peft": "0.22.0"
+  }
+}
