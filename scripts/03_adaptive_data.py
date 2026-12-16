@@ -6,6 +6,9 @@ from pathlib import Path
 
 from adaption_common import ROOT, client, log, upload
 
+sys.path.insert(0, str(ROOT))
+from saltswap.files import platform_rows, read_jsonl, read_table, write_training_csv  # noqa: E402
+
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
@@ -19,7 +22,8 @@ def main():
     p.add_argument("--no-translate", action="store_true")
     p.add_argument("--similar-rows", type=int)
     p.add_argument("--max-credits", type=float)
-    p.add_argument("--download", help="save the finished dataset here (CSV) and exit")
+    p.add_argument("--download", help="save the finished dataset here (id, prompt, completion CSV) and exit")
+    p.add_argument("--seeds", default=str(ROOT / "data/seeds/seeds_train.jsonl"), help="ties returned rows to their seeds")
     a = p.parse_args()
     cfg = json.loads((ROOT / "configs/pipeline.json").read_text(encoding="utf-8"))["adaptive_data"]
     c = client()
@@ -28,8 +32,12 @@ def main():
         if not a.dataset_id:
             sys.exit("--download needs --dataset-id")
         Path(a.download).parent.mkdir(parents=True, exist_ok=True)
-        c.datasets.download(a.dataset_id, file_format="csv").write_to_file(a.download)
-        log("download", dataset_id=a.dataset_id, file=a.download)
+        original = Path(a.download).with_suffix(".platform.csv")
+        c.datasets.download(a.dataset_id, file_format="csv").write_to_file(original)
+        rows = platform_rows(read_table(original), read_jsonl(a.seeds))
+        write_training_csv(a.download, rows)
+        log("download", dataset_id=a.dataset_id, file=a.download, rows=len(rows),
+            rows_with_seed=sum(bool(r["id"]) for r in rows))
         return
 
     dataset_id = a.dataset_id or upload(c, a.csv, a.name)

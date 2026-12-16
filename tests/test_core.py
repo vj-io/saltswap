@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from saltswap.baselines import parse_sig, rule_predict  # noqa: E402
+from saltswap.files import platform_rows  # noqa: E402
 from saltswap.gate import check_unseeded, run_gate  # noqa: E402
 from saltswap.kb import KB, brand_family, load_brands, load_columns, load_generics, units_in_pack  # noqa: E402
 from saltswap.ledger import lookup  # noqa: E402
@@ -332,3 +333,16 @@ def test_26_gate_refuses_invented_rows_about_held_out_products(kb):
     assert sum(why == "held_out_product" for _, why in test) > 40
     lost, kept = (sum(why == w for _, why in train) for w in ("held_out_product", None))
     assert kept > 40 and lost < 0.1 * kept
+
+
+# Column names and the missing id are as returned by a real Adaptive Data download (16 Dec 2026).
+def test_27_platform_download_is_tied_back_to_its_seeds(kb):
+    seeds = Generator(kb, 5).generate(60)
+    rx = next(r for r in seeds if r["task"] == "rx" and r["meta"]["kind"] == "resolved")
+    row = {"original_prompt": rx["prompt"], "original_completion": rx["completion"],
+           "enhanced_prompt": rx["prompt"].replace("C1 |", "C9 |"), "enhanced_completion": rx["completion"]}
+    assert run_gate(seeds, platform_rows([row], seeds))[1]["drop_reasons"] == {"candidate_block_changed": 1}
+    raw = {**row, "enhanced_prompt": "", "enhanced_completion": "N/A"}
+    assert platform_rows([raw], seeds) == [{k: rx[k] for k in ("id", "prompt", "completion")}]
+    invented = platform_rows([{"enhanced_prompt": "hello", "enhanced_completion": "world"}], seeds)
+    assert invented == [{"id": "", "prompt": "hello", "completion": "world"}]

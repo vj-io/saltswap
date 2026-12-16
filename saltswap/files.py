@@ -29,6 +29,21 @@ def write_training_csv(path, rows):
             w.writerow([r.get("id", ""), r["prompt"], r["completion"]])
 
 
+def platform_rows(rows, seeds):
+    """Rows of an Adaptive Data download as id, prompt, completion.
+
+    The platform drops our id column and returns original_* beside enhanced_*, so a row is tied to
+    its seed by the original prompt; an invented row has none and gets an empty id.
+    """
+    ids = {s["prompt"]: s["id"] for s in seeds}
+
+    def pick(r, field):
+        new, old = (r.get(f"{k}_{field}") or "" for k in ("enhanced", "original"))
+        return new if new.strip() not in ("", "N/A") else old
+    return [{"id": ids.get(r.get("original_prompt") or "", ""), "prompt": pick(r, "prompt"),
+             "completion": pick(r, "completion")} for r in rows]
+
+
 def read_table(path):
     if str(path).endswith(".jsonl"):
         return read_jsonl(path)

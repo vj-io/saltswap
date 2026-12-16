@@ -113,3 +113,13 @@ deleted. `app/cached_examples.json` must be written from real predictions.
 - Adaption allows only a few launch requests an hour, and quotes count (HTTP 429, "Rate limit exceeded for launch
   requests", about 36 minutes to wait). The first main-run quote attempt at 21:54 IST on 16 Dec was refused this way.
   Use one `--run` call under the cap instead of a separate quote and launch.
+- Adaptive Data downloads have the columns `original_prompt, original_completion, enhanced_prompt, enhanced_completion`
+  and no `id`. Script 03 now saves that file as `*.platform.csv` and writes the mapped `id, prompt, completion` file
+  beside it (`platform_rows`, test 27). Checked on a real download of our own seeds: 3,000 of 3,000 rows tied back.
+  Before this the gate would have read empty prompts. Script 05 now maps `original_prompt` / `original_completion`,
+  the names a raw upload gets.
+- Base model on dev (300 rows, Kaggle T4 x2, greedy): safe accuracy 36.0 [30.8, 41.6] with the schema described, 76.7
+  [71.6, 81.1] with six training examples in the prompt. Rules: 86.7 [82.4, 90.1]. The rules win on prescription lines
+  (96.0 against 69.5); the base model with examples wins on strip labels (86.5 against 73.8).
+- AutoScientist wizard, seeds only, Qwen3.5-4B, no expansion: LoRA r 32, alpha 64, 3 epochs, learning rate 1e-5. The
+  price is shown after the confirmation page, which was not passed without approval.

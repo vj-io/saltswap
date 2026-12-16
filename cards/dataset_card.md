@@ -44,7 +44,8 @@ Model: [webov/saltswap-4b](https://huggingface.co/webov/saltswap-4b).
 2. A generator wrote prompts (label text, prescription shorthand, print damage, Hindi and Hinglish phrasing) and took
    every label from the knowledge base.
 3. Adaptive Data rephrased, translated and expanded the training rows.
-4. A gate kept a returned row only when code could derive its label again and the product was not held out for the test.
+4. A gate kept a returned row only when code could derive its label again. Invented rows about a held-out composition,
+   or a held-out brand family named on the first label line, were dropped.
    [FILL gate counts]
 5. [FILL Visualize finding]
 6. The benchmark comes straight from the generator, on products held out by a hash of the composition (10%) and of the

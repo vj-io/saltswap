@@ -1,0 +1,21 @@
+{
+  "gold_sha256": "1efc4560ed2bc429754665f70762248583307071de01d4c279c785811bd6bd16",
+  "rows": 300,
+  "seconds": 964,
+  "args": {
+    "gold": "data/seeds/dev.jsonl",
+    "base": "Qwen/Qwen3.5-4B",
+    "adapter": null,
+    "few_shot": 6,
+    "examples": "data/seeds/seeds_train.jsonl",
+    "describe_schema": false,
+    "max_new_tokens": 256,
+    "batch_size": 8,
+    "out": "/kaggle/working/runs/base_few/dev.jsonl"
+  },
+  "versions": {
+    "torch": "2.11.0+cu130",
+    "transformers": "5.27.1",
+    "peft": "0.22.0"
+  }
+}

@@ -57,7 +57,7 @@ def main():
         general = round(rows * share / (1 - share))
     dataset_id = a.dataset_id or upload(c, a.csv, f"saltswap-{a.name}")
     args = {"dataset_id": dataset_id, "model": a.model or cfg["base_model"], "training_method": "instruction",
-            "column_mapping": {"prompt": "prompt", "completion": "completion"},
+            "column_mapping": {"prompt": "original_prompt", "completion": "original_completion"},  # names after a raw upload
             "max_iterations": auto["max_iterations"], "target_win_rate": auto["target_win_rate"],
             "augmentation_domain_rows": a.domain_rows, "augmentation_general_rows": general,
             "idempotency_key": f"saltswap-{a.name}"}
