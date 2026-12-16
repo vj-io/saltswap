@@ -52,7 +52,22 @@ Trial set, 16 December, charts in `docs/assets/visualize/` of the plan folder:
   check cannot confirm the direction, because 299 of the 329 returned answers have no `decision` field or no JSON.
 - **Decision.** Use Adaptive Data for how a request is worded and in which language, never for the answer. Every answer
   is reset to the seed's, and expansion is off.
-- Still to do: the same charts on the main run, and after the gate.
+
+Main run, 17 December 00:15 IST, 3,000 seeds in, 4,908 rows out (3,000 reworded, 1,908 translated), 48 credits:
+
+- **Platform charts.** Quality 9.0 (A) to 6.8 (C), percentile 33.0 to 15.3; answer quality down 46.1%, prompt quality down
+  3.4% (measured by the platform on 100 rows). Its "medicine choice consistency" chart says more than nine in ten
+  returned answers pick the same medicine in every language.
+- **Our check of the same rows.** Both are true. Of 2,044 returned answers to resolved prescription lines, 1,646 name only
+  the right candidate, 389 name several (mostly explanations that mention the others), 6 name only a wrong one, 3 name
+  none. But 4,460 of 4,908 answers have no `decision` field, 54 no JSON, 155 break the schema, 5 are valid and
+  different. Only 234 match the known answer in our format.
+- **Reading.** Adaptation kept the medicine and lost the contract. This corrects the trial wording: it is format drift,
+  not mostly wrong medicine.
+- **Gate.** 2,759 of 4,908 rows kept (56.2%): task header missing 1,325, candidate list changed 725, line missing 59,
+  numbers lost 36, text block missing 4. By language: original 1,657 of 3,000, Hindi 411, Tamil 338, Bangla 353 of 636
+  each. 2,605 kept rows had their answer reset to the seed's. 247 kept rows of 179 seeds are set aside.
+- Not done: the platform's charts on the gated set itself. It is a raw upload, so there is no before and after to score.
 
 ## Model choice (T-042)
 
@@ -94,6 +109,13 @@ dev labels, so this says little about photographs of real strips.
 
 B's six misses: two shortened "glucosamine sulfate potassium chloride", one ignored "LA" in a brand name, two picked a
 near brand instead of refusing, one refused a readable label.
+
+Runs A and C launched 17 December 00:06 and 00:08 IST, 0 credits each (voucher, list price 150). A: 5,511 rows
+(2,999 seeds + 2,512 gated). C: 7,413 rows (the same seeds + the same raw rows before the gate, held-out prompts
+removed). Decision: 0 general rows in both, not the planned 30%. B had none, so the data is the only thing that differs.
+The platform proposed other start recipes (A: 10 epochs, rank 64; C: Gemma 3 4B); both were set to the recipe B started
+with: Qwen3.5-4B, 3 epochs, learning rate 1e-5, rank 32, alpha 64, warmup 0.03, weight decay 0.01. AutoScientist then
+searches from there, so the final recipes can still differ.
 
 Final choice: not made yet.
 

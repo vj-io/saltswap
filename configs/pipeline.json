@@ -13,9 +13,9 @@
     "target_win_rate": 0.7,
     "general_rows_share": 0.3,
     "runs": {
-      "A_saltswap":   {"dataset": "train_gated",  "augmentation_domain_rows": 0},
+      "A_saltswap":   {"dataset": "train_gated",  "augmentation_domain_rows": 0, "augmentation_general_rows": 0},
       "B_seeds_only": {"dataset": "seeds_train",  "augmentation_domain_rows": 0, "augmentation_general_rows": 0},
-      "C_ungated":    {"dataset": "adapted_raw",  "augmentation_domain_rows": 0},
+      "C_ungated":    {"dataset": "train_ungated", "augmentation_domain_rows": 0, "augmentation_general_rows": 0},
       "D_round2":     {"dataset": "train_round2", "warm_start": "A_saltswap"},
       "E_size_curve": {"dataset": "train_gated",  "models": ["Qwen/Qwen3.5-0.8B", "Qwen/Qwen3.5-9B"]}
     }

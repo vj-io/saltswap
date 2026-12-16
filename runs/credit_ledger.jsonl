@@ -15,3 +15,11 @@
 {"at": "2026-12-16T17:05:54+00:00", "event": "spend", "kind": "adaptive_data", "dataset_id": "fe9a289f-444c-48cc-b237-f2bae5032673", "run_id": "dataset-2e13f864-aa3c-4306-ad39-cd59d0a9e084-1797440754081", "credits": 48.0}
 {"at": "2026-12-16T17:09:01+00:00", "event": "correction", "dataset_id": "734e2460-622c-4bf4-b5ed-96d3300be657", "file": "data/adapted/trial.csv", "rows": 429, "rows_with_seed": 329, "why": "the download entry before this one used a column mapping that missed the id column"}
 {"at": "2026-12-16T17:53:28+00:00", "event": "finished", "kind": "autoscientist", "name": "B_seeds_only", "run_id": "c68e2b33-3503-4f75-8157-f7d8cfae161c", "status": "succeeded", "best_win_rate": 0.5657, "error": null}
+{"at": "2026-12-16T18:31:42+00:00", "event": "finished", "kind": "adaptive_data", "dataset_id": "fe9a289f-444c-48cc-b237-f2bae5032673", "status": "succeeded", "rows": 3000}
+{"at": "2026-12-16T18:32:12+00:00", "event": "download", "dataset_id": "fe9a289f-444c-48cc-b237-f2bae5032673", "file": "data/adapted/adapted_raw.csv", "rows": 4908, "rows_with_seed": 4908}
+{"at": "2026-12-16T18:32:47+00:00", "event": "upload", "dataset_id": "b5c6ec7b-1135-48ea-92d9-ab4cbbacc0c0", "file": "data/adapted/train_gated.csv", "name": "saltswap-A_saltswap"}
+{"at": "2026-12-16T18:32:54+00:00", "event": "ingested", "dataset_id": "b5c6ec7b-1135-48ea-92d9-ab4cbbacc0c0", "rows": 5511}
+{"at": "2026-12-16T18:33:00+00:00", "event": "upload", "dataset_id": "832b4950-8db5-4b44-b664-caf581af2670", "file": "data/adapted/train_ungated.csv", "name": "saltswap-C_ungated"}
+{"at": "2026-12-16T18:33:06+00:00", "event": "ingested", "dataset_id": "832b4950-8db5-4b44-b664-caf581af2670", "rows": 7413}
+{"at": "2026-12-16T18:39:05+00:00", "event": "launch", "kind": "autoscientist", "name": "A_saltswap", "run_id": "25d1a894-c07f-457f-81ce-56fa1db7d719", "dataset_id": "b5c6ec7b-1135-48ea-92d9-ab4cbbacc0c0", "general_rows": 0, "domain_rows": 0, "quoted_credits": 0, "list_price": 150, "price_source": "web app order page, voucher"}
+{"at": "2026-12-16T18:39:05+00:00", "event": "launch", "kind": "autoscientist", "name": "C_ungated", "run_id": "bcb0029d-3117-457c-9e51-8addfaf7366d", "dataset_id": "832b4950-8db5-4b44-b664-caf581af2670", "general_rows": 0, "domain_rows": 0, "quoted_credits": 0, "list_price": 150, "price_source": "web app order page, voucher"}
