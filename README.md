@@ -36,7 +36,7 @@ label or prescription line ──► SaltSwap-4B ──► {"decision": "resolve
 1. `saltswap/kb.py` parses two public lists into one knowledge base with an exact match key.
 2. `saltswap/seeds.py` writes prompts from it. Labels are exact by construction. Test brands and compositions never
    appear in training.
-3. Adaptive Data rephrases, translates and expands the training rows.
+3. Adaptive Data rewords the training rows and translates part of them into Hindi, Tamil and Bangla.
 4. `saltswap/gate.py` keeps a returned row only when code can derive its label again.
 5. AutoScientist trains on the kept rows. The model is chosen on the dev set with `scripts/08_score.py`.
 
@@ -53,7 +53,14 @@ To rebuild the knowledge base, download the two source files named in `NOTES.md`
 
 ## Adaption tools and credits
 
-[FILL from runs/credit_ledger.jsonl]
+| Tool | Use | Credits |
+|---|---|---|
+| Adaptive Data | Trial, 429 rows back | 5 |
+| Adaptive Data | Main run on 3,000 seeds, 4,908 rows back, 2,759 kept by the gate | 48 |
+| Visualize | Charts before and after adaptation, for the trial and the main run | 0 |
+| AutoScientist | Three runs on Qwen3.5-4B: gated rows, seeds only, ungated rows | 0 (challenge voucher, list price 150 each) |
+
+Every quote and spend is in `runs/credit_ledger.jsonl`.
 
 ## Limits
 
