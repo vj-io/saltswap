@@ -174,3 +174,6 @@ deleted. `app/cached_examples.json` must be written from real predictions.
 - Price gap (`scripts/12_price_gap.py`): of 133,893 single-ingredient brands on sale, 90,215 have an exact Jan Aushadhi
   match and 89,503 a comparable pack. The match is a median 68.8% lower per unit (quartiles 55.2 and 78.9). Brands
   listed with two ingredients are left out, because the list may hide a third.
+- Rehearsed the release folders and the reproduction notebook on 16 December in a scratch copy, with dev rows standing in
+  for the test rows and a dummy adapter. Both ran end to end. The GPU path of the notebook and the real hub downloads
+  are not tested yet.
