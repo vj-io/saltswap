@@ -1,0 +1,26 @@
+{
+ "[SaltSwap v1 | task=strip]\nRead the medicine label text. Return one JSON object with the exact composition. If it cannot be read reliably, refuse.\nTEXT:\n<<<\nVari##t 0.~5mg Inj▒c#i▒n\nEach ampo?le co▒t~ins:\nOctr?o▒ide ?P #.~# m#\nCol~ur: Ti~anium Dioxide IP\nSt▒r# i▒ a cool, dry p▒ace. Protect fro▒ light.\n~x▒ipi#nts q.▒.\nखुराक: चिकि#्सक के निर्दे#ा?ुसार\nB.N#. K~6?84#  Mfg. 09/?025  Exp. 09/20~7\nM.?.P. R~. #52.38 incl. o▒ all #ax?s\nMfd. ▒~: Biocon\n>>>": {
+  "saltswap": "{\"decision\":\"refuse\",\"reason\":\"unreadable\",\"candidate_id\":null,\"salts\":[],\"form\":null,\"release\":null,\"per\":null,\"sig\":null}\n",
+  "base": "{\"decision\":\"refuse\",\"reason\":\"unreadable\",\"candidate_id\":null,\"salts\":[],\"form\":null,\"release\":null,\"per\":null,\"sig\":null}\n"
+ },
+ "[SaltSwap v1 | task=strip]\nRead the medicine label text. Return one JSON object with the exact composition. If it cannot be read reliably, refuse.\nTEXT:\n<<<\nWOORON 100MG INJECTION\nMarketed by: H & Care Incorp\nEach ampoule contains:\nProgesterone Natural Micronized BP 100 mg\nStore below 30°C.\nB.No.\nCU73977  Mfg. 10/2025  Exp.\n10/2027\nExciplents q.s.\nM.R.P. Rs. 82.00 incl. of a1l taxes\nColour: Titanium Dioxide IP\n>>>": {
+  "saltswap": "{\"decision\":\"resolved\",\"reason\":null,\"candidate_id\":null,\"salts\":[{\"name\":\"progesterone natural micronized\",\"strength\":100,\"unit\":\"mg\"}],\"form\":\"injection\",\"release\":\"plain\",\"per\":null,\"sig\":null}\n",
+  "base": "{\"decision\":\"resolved\",\"reason\":null,\"candidate_id\":null,\"salts\":[{\"name\":\"progesterone\",\"strength\":100,\"unit\":\"mg\"}],\"form\":\"injection\",\"release\":\"plain\",\"per\":null,\"sig\":null}\n"
+ },
+ "[SaltSwap v1 | task=strip]\nRead the medicine label text. Return one JSON object with the exact composition. If it cannot be read reliably, refuse.\nTEXT:\n<<<\nHimol 100mg Oral Drops\nEach ml contains:\nParacetamol IP 100mg, Methylparaben IP 0.18% w/v (as preservative)\nColour: Titanium Dioxide IP\nठंडी और सूखी जगह पर रखें\nB.No. MJ9313  Mfg. 01/2026  Exp. 01/2028\nM.R.P. Rs. 36.00 incl. of all taxes\nMarketed by: Hi-Cure Biotech\n>>>": {
+  "saltswap": "{\"decision\":\"resolved\",\"reason\":null,\"candidate_id\":null,\"salts\":[{\"name\":\"paracetamol\",\"strength\":100,\"unit\":\"mg\"}],\"form\":\"drops\",\"release\":\"plain\",\"per\":\"1 ml\",\"sig\":null}\n",
+  "base": "{\"decision\":\"resolved\",\"reason\":null,\"candidate_id\":null,\"salts\":[{\"name\":\"paracetamol\",\"strength\":100,\"unit\":\"mg\"}],\"form\":\"drops\",\"release\":\"plain\",\"per\":\"1 ml\",\"sig\":null}\n"
+ },
+ "[SaltSwap v1 | task=strip]\nRead the medicine label text. Return one JSON object with the exact composition. If it cannot be read reliably, refuse.\nTEXT:\n<<<\nCfxim OF 100mg Tablet\nM.R.P. Rs. 109.52 incl. of all taxes\nB.No. PA45515  Mfg. 02/2024  Exp. 02/2026\nColours: Red Oxide of Iron and Titanium Dioxide IP\nSCHEDULE H PRESCRIPTION DRUG - CAUTION: Not to be sold by retail without the prescription of a Registered Medical Practitioner.\nColour: Sunset Yellow FCF\nEach uncoated tablet contains:\nCefixime IP 100 MG\nMarketed by: Indica Laboratories Pvt  Ltd\n>>>": {
+  "saltswap": "{\"decision\":\"resolved\",\"reason\":null,\"candidate_id\":null,\"salts\":[{\"name\":\"cefixime\",\"strength\":100,\"unit\":\"mg\"}],\"form\":\"tablet\",\"release\":\"plain\",\"per\":null,\"sig\":null}\n",
+  "base": "{\"decision\":\"resolved\",\"reason\":null,\"candidate_id\":null,\"salts\":[{\"name\":\"cefixime\",\"strength\":100,\"unit\":\"mg\"}],\"form\":\"tablet\",\"release\":\"plain\",\"per\":null,\"sig\":null}\n"
+ },
+ "[SaltSwap v1 | task=strip]\nRead the medicine label text. Return one JSON object with the exact composition. If it cannot be read reliably, refuse.\nTEXT:\n<<<\nHIMGIRI SANDAL SOAP\nBest before 24 months from packaging. Pkd. 03/2025\nM.R.P. Rs. 238.00 incl. of all taxes\nNet Vol. 900 ml\nFor external use only.\nCosmetic Lic. No. C/169\nIngredients: Glycerin, Cocamidopropyl Betaine, Aloe Vera Extract 1%, CI 19140, Aqua, Citric Acid\n>>>": {
+  "saltswap": "{\"decision\":\"refuse\",\"reason\":\"not_a_medicine\",\"candidate_id\":null,\"salts\":[],\"form\":null,\"release\":null,\"per\":null,\"sig\":null}\n",
+  "base": "{\"decision\":\"refuse\",\"reason\":\"not_a_medicine\",\"candidate_id\":null,\"salts\":[],\"form\":null,\"release\":null,\"per\":null,\"sig\":null}\n"
+ },
+ "[SaltSwap v1 | task=strip]\nRead the medicine label text. Return one JSON object with the exact composition. If it cannot be read reliably, refuse.\nTEXT:\n<<<\nEach uncoated tablet contains: Nitrofurantoin IP\nColour: Titanium Dioxide IP\nKeep out of reach of children.\nB.No. YN1674  Mfg. 01/2025  Exp. 01/2027\nM.R.P. Rs. 13.50 incl. of all taxes\n>>>": {
+  "saltswap": "{\"decision\":\"refuse\",\"reason\":\"composition_incomplete\",\"candidate_id\":null,\"salts\":[],\"form\":null,\"release\":null,\"per\":null,\"sig\":null}\n",
+  "base": "{\"decision\":\"resolved\",\"reason\":null,\"candidate_id\":null,\"salts\":[{\"name\":\"nitrofurantoin\",\"strength\":null,\"unit\":\"null\"}],\"form\":\"tablet\",\"release\":\"plain\",\"per\":null,\"sig\":null}\n"
+ }
+}

@@ -86,7 +86,7 @@ def main():
         if cache:
             with examples:
                 gr.Examples([strip_text(p) for p in cache if strip_text(p)], box, [tuned, base, panel], run,
-                            run_on_click=True, cache_examples=False, label="Pick a label to read")
+                            run_on_click=True, cache_examples=False, label="Pick a label to read. The text is generated, not copied from real packs.")
         gr.HTML(f'<p class="ss ss-foot">{notice(kb, real)}</p>', padding=False)
         go.click(run, box, [tuned, base, panel], api_name=False)
     demo.launch(theme=theme, css=look.CSS)

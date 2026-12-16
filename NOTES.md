@@ -119,6 +119,10 @@ searches from there, so the final recipes can still differ.
 
 Final choice: not made yet.
 
+Demo examples, 17 December 00:20 IST: the rule "first dev label of each kind and noise level" first picked Riomet Trio,
+a name that points to a third drug our source does not list. Brands with two listed ingredients are now skipped, for
+safety and not for accuracy (the model read that label correctly). The page says its label text is generated.
+
 ## Log
 
 ### 16 December 2026
