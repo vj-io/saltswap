@@ -308,3 +308,14 @@ def test_24_two_listed_brand_is_never_swapped_on_list_data(tmp_path):
     assert r["ja_match"] is None and r["saving_pct"] is None and r["note"] == "two_listed"
     read_from_strip = lookup(kb2, as_output(trio))
     assert read_from_strip["ja_match"]["drug_code"] == "g" and read_from_strip["cheapest_brand"] is None
+
+
+def test_25_held_out_answers_are_never_training_products(kb):
+    g = Generator(kb, 5)
+    # Force the rare case: put every second product of each family on the training side.
+    for fam in g.by_family["test"].values():
+        for b in fam[1::2]:
+            g.slice_of[b["brand_id"]] = "train"
+    rows = [g.rx_row("test") for _ in range(400)]
+    picked = [r for r in rows if r["meta"]["kind"] == "resolved"]
+    assert len(picked) > 100 and all(r["meta"]["slice"] != "train" for r in picked)

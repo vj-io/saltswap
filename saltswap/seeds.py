@@ -13,7 +13,7 @@ from .prompts import rx_prompt, strip_prompt
 from .retrieve import letters
 from .schema import dumps, make_output, output_key
 
-GENERATOR_VERSION = "1.2.0"
+GENERATOR_VERSION = "1.2.1"
 SPLIT_SALT = "saltswap-v1"
 SMUDGE = "#~▒?"
 
@@ -506,6 +506,8 @@ class Generator:
             left = pin(shown, numbers, target["form"] if prefix else None, name_variants(target["name"]))
             if len(left) == 1:
                 b = left[0]
+                if pool == "test" and self.slice_of[b["brand_id"]] == "train":
+                    return self.rx_row(part)  # the answer must be a product training never saw
                 cid = next(c for c, x in cands if x is b)
                 out = make_output("resolved", candidate_id=cid, salts=b["salts"], form=b["form"],
                                   release=b["release"], per=b["per"], sig=sig)

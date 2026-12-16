@@ -89,3 +89,7 @@ deleted. `app/cached_examples.json` must be written from real predictions.
 - 55 spelling variants added to the synonym table after comparing names across the two files.
 - Generics kept 1,580 of 2,453 (64%), under the checklist's 85%. Reasons: about 319 surgical items, 237 unpriced,
   and solutions, sprays and inhalers outside the schema. Brands with an exact generic: 148,584 of 240,814 (61.7%).
+
+- Generator 1.2.1: a held-out line could resolve to a sibling brand from the training side (1 of 600 preview rows).
+  Such lines are redrawn. Found by the slice counts, before the test set was frozen.
+- I read 56 training rows across all eight kinds before freezing. No wrong labels found.

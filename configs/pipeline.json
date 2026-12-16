@@ -6,7 +6,7 @@
     "recipes": {"deduplication": true, "prompt_rephrase": true, "reasoning_traces": false},
     "translate": {"languages": ["hi", "ta", "bn"], "sample_rate": 0.2},
     "expand": {"similar_rows": 3000, "general_rows": 0},
-    "max_credits_main_run": 500
+    "max_credits_main_run": 480
   },
   "autoscientist": {
     "max_iterations": 3,
