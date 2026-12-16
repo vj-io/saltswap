@@ -12,7 +12,8 @@ The model never states a price.
 
 **Links:** model [Hugging Face](https://huggingface.co/webov/saltswap-4b) · [Kaggle](https://www.kaggle.com/models/vaibhav2105/saltswap-4b) ·
 data and benchmark [Hugging Face](https://huggingface.co/datasets/webov/saltswap-instruct) ·
-[reproduction notebook](https://www.kaggle.com/code/vaibhav2105/saltswap-reproduce)
+[reproduction notebook](https://www.kaggle.com/code/vaibhav2105/saltswap-reproduce) ·
+[86-second film](https://github.com/vj-io/saltswap/releases/tag/v1.0)
 
 ## Results
 
@@ -80,6 +81,14 @@ To rebuild the knowledge base, download the two source files named in `NOTES.md`
 | AutoScientist | Three runs on Qwen3.5-4B: gated rows, seeds only, ungated rows | 0 (challenge voucher, list price 150 each) |
 
 Every quote and spend is in `runs/credit_ledger.jsonl`.
+
+What Visualize changed: its charts showed the quality score falling from 9.0 to 6.8 after adaptation, while the enhanced
+answers still chose the same medicine in more than nine of ten evaluated cases. So we took wording and language from
+Adaptive Data and put our own known answer back in every kept row.
+
+![Quality score before and after adaptation](docs/visualize/main_quality_before_after.jpg)
+![Grade, percentile and medicine choice by language](docs/visualize/main_grade_percentile_choice_top.jpg)
+![Medicine choice consistency by language](docs/visualize/main_choice_consistency_by_language.jpg)
 
 ## Limits
 
