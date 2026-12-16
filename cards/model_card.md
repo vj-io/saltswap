@@ -66,12 +66,48 @@ Use the exact prompt formats and check the output before using it. Both are in t
 Frozen test set: 600 rows from brands and compositions held out of training. Greedy decoding. Percent with Wilson 95%
 intervals.
 
-[PASTE results_table.md HERE]
+| System | Safe accuracy | Unsafe error | Schema valid | Exact composition | Right candidate | Refusal precision | Refusal recall | Same generic | Missing |
+|---|---|---|---|---|---|---|---|---|---|
+| rules | 86.3 [83.4, 88.9] | 6.5 [4.8, 8.8] | 98.7 [97.4, 99.3] | 84.7 [81.1, 87.7] | 98.8 [96.6, 99.6] | 80.7 [74.0, 86.1] | 94.9 [89.8, 97.5] | 79.1 [73.5, 83.9] | 0 |
+| base_zero | 30.3 [26.8, 34.1] | 4.0 [2.7, 5.9] | 49.5 [45.5, 53.5] | 32.6 [28.5, 37.0] | 21.3 [16.8, 26.7] | 56.1 [47.3, 64.6] | 50.4 [42.1, 58.6] | 32.3 [26.7, 38.6] | 0 |
+| base_few | 72.5 [68.8, 75.9] | 9.7 [7.6, 12.3] | 93.5 [91.2, 95.2] | 76.7 [72.6, 80.3] | 75.6 [70.0, 80.4] | 66.2 [58.3, 73.3] | 71.5 [63.5, 78.4] | 77.4 [71.7, 82.3] | 0 |
+| saltswap_ungated | 92.7 [90.3, 94.5] | 5.5 [3.9, 7.6] | 99.8 [99.1, 100.0] | 94.6 [92.2, 96.3] | 97.7 [95.0, 98.9] | 95.3 [90.2, 97.9] | 89.8 [83.6, 93.8] | 94.5 [90.8, 96.7] | 0 |
+| saltswap_gated | 93.2 [90.9, 94.9] | 3.8 [2.6, 5.7] | 99.8 [99.1, 100.0] | 93.3 [90.7, 95.2] | 94.2 [90.6, 96.4] | 88.3 [82.0, 92.5] | 93.4 [88.0, 96.5] | 91.9 [87.7, 94.8] | 0 |
+| saltswap | 95.3 [93.3, 96.8] | 4.0 [2.7, 5.9] | 100.0 [99.4, 100.0] | 95.7 [93.4, 97.2] | 97.3 [94.5, 98.7] | 97.0 [92.6, 98.8] | 94.9 [89.8, 97.5] | 96.6 [93.4, 98.3] | 0 |
 
-[FILL differences]
+`saltswap` is the released model. `saltswap_gated` and `saltswap_ungated` add Adaptive Data rows with and without the gate.
+`base_zero` is the base model given the output format, `base_few` the base model given six solved examples, `rules` plain code.
+
+Difference from `saltswap` in points, with paired bootstrap 95% intervals:
+
+| System | Safe accuracy | Unsafe error |
+|---|---|---|
+| rules | -9.0 [-12.2, -5.8] | +2.5 [+0.2, +5.0] |
+| base_zero | -65.0 [-68.8, -61.2] | +0.0 [-2.0, +2.0] |
+| base_few | -22.8 [-26.5, -19.3] | +5.7 [+3.2, +8.2] |
+| saltswap_ungated | -2.7 [-4.7, -0.8] | +1.5 [+0.0, +3.0] |
+| saltswap_gated | -2.2 [-4.0, -0.5] | -0.2 [-1.3, +1.0] |
+
+**Where plain code is better.** On prescription lines the rules score 97.1% and the model 94.2% (difference 2.9 points, interval
+0.0 to 5.8), and the model makes more confident mistakes there (17 of 345 rows against 3). On strip labels the model scores
+96.9% and the rules 71.8%. Use the rules reader in the code repository for prescription lines and the model for labels. The
+practice set had pointed the other way on prescription lines, so no combined system was planned or scored.
 
 **Safe accuracy**: the decision is right and, when an answer is due, the composition and the candidate are exactly right.
 **Unsafe error**: the model named a composition when it was wrong or should have declined.
+Schema valid: the JSON follows the schema. Exact composition and right candidate count only rows that have one. Refusal
+precision and recall count refusals and questions back. Same generic: the ledger reaches the right Jan Aushadhi product.
+
+Targets set before the build:
+
+| Target | Result | Met |
+|---|---|---|
+| Safe accuracy at least 20 points above the base model with examples | +22.8 | yes |
+| Unsafe error below 2% and below every baseline | 4.0%; below rules and the base model with examples, level with `base_zero`, which rarely gives a valid answer | **no** |
+| Schema-valid output at least 99% | 100.0% | yes |
+| Refusal recall at least 90% | 94.9% | yes |
+| Above the rules on strip labels with medium print damage | +65.9 points (50.0 to 79.5), 44 rows | yes |
+| Adaptive Data rows improve on our own rows alone | -2.2 points (-4.0 to -0.5) | **no** |
 
 ## Training data
 
@@ -102,12 +138,15 @@ Safe accuracy in percent with Wilson 95% intervals. What this shows:
 - The added rows did not raise the score. The three runs ended on different recipes and iteration counts, so this is not
   proof about the data alone.
 - Training on the platform's free-form answers broke the output format as soon as a request was worded differently.
-  Putting the known answer back prevented that. On the fixed wording the gate made no measurable difference.
+  Putting the known answer back prevented that. On the fixed test wording the gate did
+  not change safe accuracy measurably (+0.5 points, -1.2 to 2.2) and cut confident wrong answers by 1.7 points (0.3 to 3.0).
 - The reworded requests cover products from the training rows. They test wording and language, not new medicines.
 - The platform's win rate did not track these scores. Each is measured on its own run's data.
 
 ## Limitations
 
+- About 1 answer in 25 is confidently wrong. Check every answer against the pack.
+- Prescription lines: the plain-code rules reader is more accurate (see Results).
 - Label text in training and test is generated from product lists. Real strips and prescriptions vary more.
 - Languages measured: English, Hinglish and Hindi-mixed. Other languages are unmeasured.
 - The brand source lists at most two ingredients per product, so generated labels of three-salt brands can be incomplete.
