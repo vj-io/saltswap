@@ -82,7 +82,7 @@ def main():
         examples = gr.Column()
         with gr.Accordion("What each model returned", open=False), gr.Row():
             tuned = gr.Textbox(label="SaltSwap", lines=6)
-            base = gr.Textbox(label="Base model, same prompt", lines=6)
+            base = gr.Textbox(label="Base model, given six worked examples", lines=6)
         if cache:
             with examples:
                 gr.Examples([strip_text(p) for p in cache if strip_text(p)], box, [tuned, base, panel], run,
