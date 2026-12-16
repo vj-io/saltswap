@@ -72,7 +72,30 @@ A, B and C differ by one thing each: B is the 3,000 seeds, A is the seeds plus t
 same rows without the gate. docs/08 describes C as the raw output alone; the seeds are added so that A against C measures
 the gate and nothing else.
 
-Not made yet.
+Second measure, fixed 16 December 23:41 IST before A was trained: the gated, reworded rows of every tenth seed are set
+aside (`--reworded-out`) and neither A nor C trains on them. They test new wording and Hindi, Tamil and Bangla
+instructions only: their products are in the training seeds. They are reported apart and do not decide the choice.
+
+Dev results so far (300 rows):
+
+| System | Safe accuracy | Unsafe error |
+|---|---|---|
+| Rules | 86.7 [82.4, 90.1] | 6.3 [4.1, 9.7] |
+| Base model, six examples | 76.7 [71.6, 81.1] | 7.0 [4.6, 10.5] |
+| Rules on `rx`, base model on `strip` | 92.0 [88.4, 94.6] | 5.0 [3.1, 8.1] |
+| B, seeds only | 98.0 [95.7, 99.1] | 1.7 [0.7, 3.8] |
+
+B beats the rules on prescription lines too (98.3 against 96.0), so a hybrid does not help it (96.7).
+
+98.0 looked too good, so the split was checked: no dev prompt is in training, none of the 91 unseen-composition answers
+is in training, and none of the 145 unseen-brand rows shares a brand family with training. On the 36 rows whose salts
+never occur together in training B gets 33 right. The limit that remains: one generator wrote both the training and the
+dev labels, so this says little about photographs of real strips.
+
+B's six misses: two shortened "glucosamine sulfate potassium chloride", one ignored "LA" in a brand name, two picked a
+near brand instead of refusing, one refused a readable label.
+
+Final choice: not made yet.
 
 ## Log
 
