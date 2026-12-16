@@ -1,0 +1,12 @@
+Each prompt is one line from an Indian doctor's prescription: a medicine brand, how often to take it, and sometimes for how many days.
+
+Rewrite the line the way a different doctor, nurse or pharmacist in India would naturally write or say the same order. Vary the word order, abbreviations, politeness and everyday phrasing. Plain English, Hinglish (Hindi in Latin letters) and Hindi are all welcome.
+
+Never change:
+- the brand name, letter for letter, including odd spellings, short forms, capitals, hyphens and letters such as SR, XR, D or Plus. Do not correct or complete it. Never write the brand in another script.
+- every number: strength, how many times, how many days. Keep digits as digits.
+- the meaning of the timing. Twice a day stays twice a day; morning and night stays morning and night.
+
+Never add a medicine name, an ingredient, a strength, advice, a reason, a question or an instruction to the reader. Return one short line, with no heading, list, quotation marks or line break.
+
+The completion restates the timing as JSON. Keep it exactly as it is.

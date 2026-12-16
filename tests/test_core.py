@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT))
 
 from saltswap.baselines import parse_sig, rule_predict  # noqa: E402
 from saltswap.files import platform_rows  # noqa: E402
-from saltswap.gate import check_unseeded, run_gate  # noqa: E402
+from saltswap.gate import check_unseeded, reworded_line, run_gate  # noqa: E402
 from saltswap.kb import KB, brand_family, load_brands, load_columns, load_generics, units_in_pack  # noqa: E402
 from saltswap.ledger import lookup  # noqa: E402
 from saltswap.matchkey import make_key, near_miss_reason  # noqa: E402
@@ -366,3 +366,16 @@ def test_28_spread_changes_training_rows_only(kb):
     assert wide != plain[0]
     for r in wide:  # spreading never reaches a product reserved for the test side
         assert r["meta"]["slice"] in ("train", "none")
+
+
+def test_29_reworded_line_keeps_medicine_and_dose():
+    cands = [("C1", {"name": "Pantocid 40mg Tablet", "manufacturer": "Sun", "composition_text": "Pantoprazole (40mg)"}),
+             ("C2", {"name": "Pantop 40mg Tablet", "manufacturer": "Aristo", "composition_text": "Pantoprazole (40mg)"})]
+    prompt = rx_prompt("Tab Pantocid 40 BD x 5 days", cands)
+    seed = {"id": "s", "prompt": prompt, "completion": dumps(rule_predict(prompt)), "meta": {}}
+    assert json.loads(seed["completion"])["candidate_id"] == "C1"
+    good = reworded_line(seed, "Pantocid 40 tablet twice daily for 5 days")
+    assert good and rx_line(good["prompt"]) == "Pantocid 40 tablet twice daily for 5 days"
+    for bad in ("Pantop 40 twice daily for 5 days", "Pantocid 40 once daily for 5 days",
+                "Pantocid 40 twice daily for 7 days", "Pantocid 40 | twice daily", ""):
+        assert reworded_line(seed, bad) is None

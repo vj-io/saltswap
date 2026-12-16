@@ -22,6 +22,8 @@ def main():
     p.add_argument("--no-translate", action="store_true")
     p.add_argument("--similar-rows", type=int)
     p.add_argument("--max-credits", type=float)
+    p.add_argument("--blueprint", default=str(ROOT / "configs/adaptive_data_blueprint.txt"))
+    p.add_argument("--translate", type=json.loads, help="JSON in place of the configured languages and rate")
     p.add_argument("--download", help="save the finished dataset here (id, prompt, completion CSV) and exit")
     p.add_argument("--seeds", default=str(ROOT / "data/seeds/seeds_train.jsonl"), help="ties returned rows to their seeds")
     a = p.parse_args()
@@ -48,13 +50,13 @@ def main():
         "column_mapping": {"prompt": "prompt", "completion": "completion"},
         "recipe_specification": {"recipes": cfg["recipes"]},
         "brand_controls": {
-            "blueprint": (ROOT / "configs/adaptive_data_blueprint.txt").read_text(encoding="utf-8"),
+            "blueprint": Path(a.blueprint).read_text(encoding="utf-8"),
             "hallucination_mitigation": True},
     }
     if a.trial:
         args["job_specification"] = {"max_rows": cfg["trial_rows"]}
     if not a.no_translate:
-        args["translate"] = cfg["translate"]
+        args["translate"] = a.translate or cfg["translate"]
     if not a.no_expand:
         args["expand"] = {"similar_rows": similar, "general_rows": cfg["expand"]["general_rows"]}
     quote = c.datasets.adapt(dataset_id, **args, estimate=True)

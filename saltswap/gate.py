@@ -40,6 +40,18 @@ def check_seeded(seed, prompt):
     return None
 
 
+def reworded_line(seed, line):
+    """The seed row with its prescription line reworded, or None. Kept only when the rules reader finds the
+    same candidate, frequency and days in the new line as the seed's answer gives."""
+    line = " ".join(line.split())
+    if not line or len(line) > 200 or "|" in line:
+        return None
+    prompt = re.sub(r"^LINE:.*$", lambda m: f"LINE: {line}", seed["prompt"], count=1, flags=re.M)
+    if prompt == seed["prompt"] or not canonical_equal(rule_predict(prompt), json.loads(seed["completion"])):
+        return None
+    return {**seed, "prompt": prompt, "meta": {**seed["meta"], "origin": "line", "seed_id": seed["id"]}}
+
+
 def held_out_product(prompt, out):
     """True when an invented row teaches a composition or brand family reserved for the test set."""
     # ponytail: the first label line is taken as the brand name; a label without one, or with

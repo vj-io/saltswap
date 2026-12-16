@@ -332,10 +332,10 @@ email, with the source acknowledged. The plan had it as a government publication
 repository or in either release folder; only compositions (309 training rows, 36 practice rows) and one worked price in
 the film and demo come from it. The cards now say this.
 
-17 December 05:40 IST. The person approved publishing everything, the 600 test rows included. The notebook now names one
+17 December, about 05:05 IST. The person approved publishing everything, the 600 test rows included. The notebook now names one
 tag, `v1.0`, for the code, the dataset and the model, so a later version cannot change its table.
 
-## Round 2 (17 December, from 05:45 IST)
+## Round 2 (17 December, from 05:10 IST)
 
 The person asked for a better model before anything is published: aim for more than 99.5% safe accuracy, use the Adaption
 tools and credits fully, and publish only the best version. GitHub had been public for a few minutes and is private again.
