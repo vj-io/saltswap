@@ -35,6 +35,8 @@ def main():
         original = Path(a.download).with_suffix(".platform.csv")
         c.datasets.download(a.dataset_id, file_format="csv").write_to_file(original)
         rows = platform_rows(read_table(original), read_jsonl(a.seeds))
+        if not any(r["id"] for r in rows):
+            sys.exit(f"no row of {original} can be tied to a seed; its columns have changed again, fix platform_rows")
         write_training_csv(a.download, rows)
         log("download", dataset_id=a.dataset_id, file=a.download, rows=len(rows),
             rows_with_seed=sum(bool(r["id"]) for r in rows))
