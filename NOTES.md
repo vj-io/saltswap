@@ -117,6 +117,11 @@ The platform proposed other start recipes (A: 10 epochs, rank 64; C: Gemma 3 4B)
 with: Qwen3.5-4B, 3 epochs, learning rate 1e-5, rank 32, alpha 64, warmup 0.03, weight decay 0.01. AutoScientist then
 searches from there, so the final recipes can still differ.
 
+Run A finished 17 December 00:49 IST after 42 minutes. The platform reports "succeeded" with 2 of 3 iterations; it does
+not say why it stopped. Best win rate 0.431. Final recipe: learning rate 1e-4, rank 32, alpha 64, 3 epochs. B ended at
+2e-4, rank 64, alpha 128 after 3 iterations. So A and B differ in data and in the recipe the search settled on, and a
+difference between them cannot be pinned on the data alone.
+
 Set-aside reworded rows (247 rows from 179 seeds, so the intervals are somewhat too narrow), 17 December 00:29 IST,
 before A finished:
 
