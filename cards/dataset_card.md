@@ -1,6 +1,6 @@
 ---
 license: cc-by-sa-4.0
-language: [en, hi]
+language: [en, hi, bn, ta]
 task_categories: [text-generation]
 tags: [india, medicines, structured-output, synthetic, benchmark]
 configs:
@@ -8,6 +8,10 @@ configs:
   data_files: train/train_gated.jsonl
 - config_name: seeds
   data_files: train/seeds_train.jsonl
+- config_name: reworded
+  data_files:
+  - split: test
+    path: checks/reworded.jsonl
 - config_name: saltbench
   data_files:
   - split: validation
@@ -23,6 +27,7 @@ Training data and a frozen benchmark for reading Indian medicine text into an ex
 | Folder | Contents |
 |---|---|
 | `train/` | `train_gated.jsonl`, `seeds_train.jsonl` (3,000 rows), `gate_report.json`, `manifest.json` |
+| `checks/` | `reworded.jsonl` (247 rows): known products under new wording and in other languages |
 | `saltbench/` | `test_frozen.jsonl` (600 rows), `dev.jsonl` (300 rows), predictions of every system in the model card |
 
 Code, scorer and rules baseline: [github.com/vj-io/saltswap](https://github.com/vj-io/saltswap).
