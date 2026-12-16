@@ -93,3 +93,7 @@ deleted. `app/cached_examples.json` must be written from real predictions.
 - Generator 1.2.1: a held-out line could resolve to a sibling brand from the training side (1 of 600 preview rows).
   Such lines are redrawn. Found by the slice counts, before the test set was frozen.
 - I read 56 training rows across all eight kinds before freezing. No wrong labels found.
+- Test set frozen 16 Dec 2026, 21:35 IST, SHA-256 8057066b…9845 (full hash in data/seeds/manifest.json), file read-only.
+  Distinct prompts 3000/300/600, no prompt shared between splits; no held-out key or brand appears in training rows.
+- Selection rule, written before any model was scored: highest dev safe accuracy; tie-break lower dev unsafe error. The
+  chosen run is written here before the test set is scored. Test is scored once per system.

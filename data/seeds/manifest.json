@@ -1,0 +1,148 @@
+{
+  "seed": 7,
+  "kb_meta": {
+    "built_at": "2026-12-16",
+    "normalizer_version": "1.1.0",
+    "brands": {
+      "rows": 253973,
+      "kept": 240814,
+      "route_specific": 811,
+      "ingredient_without_strength": 66,
+      "unparsed_composition": 6047,
+      "unclear_name": 41,
+      "name_lists_more_strengths": 6194
+    },
+    "generics": {
+      "rows": 2453,
+      "kept": 1580,
+      "no_form": 192,
+      "no_salts": 371,
+      "unclear_name": 28,
+      "ingredient_without_strength": 31,
+      "route_specific": 11,
+      "no_unit_price": 240
+    }
+  },
+  "overlap": {
+    "train_test": 0,
+    "train_dev": 0,
+    "dev_test": 0
+  },
+  "test_sha256": "8057066badb22beb4f1a07ea4039d535b1b3a8d66e3ad5d13c5a15bc8c629845",
+  "versions": {
+    "normalizer": "1.1.0",
+    "key": "1",
+    "schema": "1",
+    "prompt": "1",
+    "generator": "1.2.1"
+  },
+  "mix": {
+    "seeds_train": {
+      "rows": 3000,
+      "task": {
+        "strip": 1317,
+        "rx": 1683
+      },
+      "kind": {
+        "resolved": 2270,
+        "no_candidate_match": 244,
+        "composition_incomplete": 102,
+        "ambiguous_product": 90,
+        "not_a_medicine": 202,
+        "unreadable": 92
+      },
+      "noise": {
+        "none": 2207,
+        "light": 438,
+        "medium": 263,
+        "smudged": 92
+      },
+      "lang": {
+        "en": 1719,
+        "hi-mixed": 755,
+        "hinglish": 526
+      },
+      "slice": {
+        "train": 2798,
+        "none": 202
+      },
+      "source": {
+        "brand": 2489,
+        "ja": 309,
+        "none": 202
+      }
+    },
+    "dev": {
+      "rows": 300,
+      "task": {
+        "rx": 174,
+        "strip": 126
+      },
+      "kind": {
+        "not_a_medicine": 28,
+        "resolved": 226,
+        "unreadable": 11,
+        "no_candidate_match": 22,
+        "ambiguous_product": 11,
+        "composition_incomplete": 2
+      },
+      "noise": {
+        "none": 212,
+        "light": 49,
+        "smudged": 11,
+        "medium": 28
+      },
+      "lang": {
+        "en": 167,
+        "hi-mixed": 80,
+        "hinglish": 53
+      },
+      "slice": {
+        "none": 28,
+        "unseen_brand": 169,
+        "unseen_composition": 103
+      },
+      "source": {
+        "none": 28,
+        "brand": 236,
+        "ja": 36
+      }
+    },
+    "test_frozen": {
+      "rows": 600,
+      "task": {
+        "strip": 255,
+        "rx": 345
+      },
+      "kind": {
+        "resolved": 463,
+        "no_candidate_match": 47,
+        "not_a_medicine": 36,
+        "composition_incomplete": 18,
+        "ambiguous_product": 18,
+        "unreadable": 18
+      },
+      "noise": {
+        "medium": 44,
+        "none": 433,
+        "light": 105,
+        "smudged": 18
+      },
+      "lang": {
+        "hi-mixed": 140,
+        "en": 344,
+        "hinglish": 116
+      },
+      "slice": {
+        "unseen_brand": 325,
+        "unseen_composition": 239,
+        "none": 36
+      },
+      "source": {
+        "ja": 60,
+        "brand": 504,
+        "none": 36
+      }
+    }
+  }
+}
