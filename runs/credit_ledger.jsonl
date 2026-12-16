@@ -5,3 +5,5 @@
 {"at": "2026-12-16T16:06:53+00:00", "event": "spend", "kind": "adaptive_data", "dataset_id": "734e2460-622c-4bf4-b5ed-96d3300be657", "run_id": "dataset-74b61309-8603-4cd4-a9f4-8441f2cc8d50-1797437213637", "credits": 5.0}
 {"at": "2026-12-16T16:40:46+00:00", "event": "upload", "dataset_id": "bae16d9c-b6f0-4b5d-87dd-747027f92bbc", "file": "data/seeds/seeds_train.csv", "name": "saltswap-B_seeds_only"}
 {"at": "2026-12-16T16:40:54+00:00", "event": "ingested", "dataset_id": "bae16d9c-b6f0-4b5d-87dd-747027f92bbc", "rows": 3000}
+{"at": "2026-12-16T16:47:05+00:00", "event": "quote", "kind": "autoscientist", "name": "B_seeds_only", "dataset_id": "bae16d9c-b6f0-4b5d-87dd-747027f92bbc", "credits": 0, "list_price": 150, "balance": 1245, "source": "order summary in the web app, voucher: a full month of free AutoScientist"}
+{"at": "2026-12-16T16:48:22+00:00", "event": "launch", "kind": "autoscientist", "name": "B_seeds_only", "run_id": "c68e2b33-3503-4f75-8157-f7d8cfae161c", "dataset_id": "bae16d9c-b6f0-4b5d-87dd-747027f92bbc", "general_rows": 0, "credits": 0}

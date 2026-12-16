@@ -1,0 +1,12 @@
+{
+  "kb_built_at": "2026-12-16",
+  "single_ingredient_brands_on_sale": 133893,
+  "with_exact_generic": 90215,
+  "with_comparable_pack": 89503,
+  "median_pct_lower": 68.8,
+  "quartiles_pct_lower": [
+    55.2,
+    78.9
+  ],
+  "share_where_brand_costs_more": 98.3
+}

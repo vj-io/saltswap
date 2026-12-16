@@ -123,3 +123,10 @@ deleted. `app/cached_examples.json` must be written from real predictions.
   (96.0 against 69.5); the base model with examples wins on strip labels (86.5 against 73.8).
 - AutoScientist wizard, seeds only, Qwen3.5-4B, no expansion: LoRA r 32, alpha 64, 3 epochs, learning rate 1e-5. The
   price is shown after the confirmation page, which was not passed without approval.
+- AutoScientist costs 0 credits: the order summary strikes out 150 and applies an activated voucher, "a full month of
+  free AutoScientist". Seeds-only run B launched from the web app at 22:17 IST on 16 Dec, run
+  `c68e2b33-3503-4f75-8157-f7d8cfae161c`, approved by the person with a cap of 260 credits for all training. The web
+  defaults equal our settings (3 iterations, target win rate 0.7).
+- Price gap (`scripts/12_price_gap.py`): of 133,893 single-ingredient brands on sale, 90,215 have an exact Jan Aushadhi
+  match and 89,503 a comparable pack. The match is a median 68.8% lower per unit (quartiles 55.2 and 78.9). Brands
+  listed with two ingredients are left out, because the list may hide a third.
