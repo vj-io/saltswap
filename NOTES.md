@@ -122,6 +122,23 @@ not say why it stopped. Best win rate 0.431. Final recipe: learning rate 1e-4, r
 2e-4, rank 64, alpha 128 after 3 iterations. So A and B differ in data and in the recipe the search settled on, and a
 difference between them cannot be pinned on the data alone.
 
+Run C finished 17 December 00:51 IST after 43 minutes: "succeeded" with 2 of 3 iterations, best win rate 0.566, learning
+rate 1.5e-4, rank 32, alpha 64. All three runs took about the same number of optimiser steps (B 63, A 66, C 66).
+
+All three on dev (300 rows, fixed wording) and on the reworded rows (247), 17 December 01:17 IST:
+
+| System | Dev safe | Dev unsafe | Reworded safe | Reworded unsafe | Platform win rate |
+|---|---|---|---|---|---|
+| A, seeds + gated | 96.0 [93.1, 97.7] | 3.0 | 94.3 [90.7, 96.6] | 4.0 | 0.431 |
+| B, seeds only | 98.0 [95.7, 99.1] | 1.7 | 94.3 [90.7, 96.6] | 1.2 | 0.566 |
+| C, seeds + ungated | 95.3 [92.3, 97.2] | 3.3 | 2.8 [1.4, 5.7] | 0.8 | 0.566 |
+
+- **Adaptive Data did not help.** A is 2.0 points below B on dev (interval 0.3 to 4.0) and level with it on reworded rows,
+  with more unsafe errors there (+2.8, 0.4 to 5.3). On the 99 translated rows A gets 92 and B 89, too few to call.
+- **The gate did.** Trained on the same rows ungated, C keeps the contract only under the fixed wording. Under other
+  wording it answers in free-form JSON and fails the schema in 96.4% of rows. A, with the gate, stays at 94.3.
+- **The platform win rate would have misled.** It puts C level with B.
+
 Set-aside reworded rows (247 rows from 179 seeds, so the intervals are somewhat too narrow), 17 December 00:29 IST,
 before A finished:
 
