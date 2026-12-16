@@ -8,3 +8,4 @@ data/kb/kb.json
 *.tgz
 *.safetensors
 runs/*/adapter/
+release/
