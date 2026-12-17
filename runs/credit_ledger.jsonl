@@ -96,3 +96,12 @@
 {"at": "2026-12-17T05:44:46+00:00", "event": "upload", "dataset_id": "0314ed49-8ab7-4492-8915-ebce1869b4d3", "file": "kaggle:vaibhav2105/saltswap-mix-n/mix_n.upload.jsonl", "name": "saltswap-N_outside"}
 {"at": "2026-12-17T05:45:00+00:00", "event": "ingested", "dataset_id": "0314ed49-8ab7-4492-8915-ebce1869b4d3", "rows": 88994}
 {"at": "2026-12-17T05:45:02+00:00", "event": "launch", "kind": "autoscientist", "name": "N_outside", "run_id": "76975b7a-779c-4e38-a09d-da04f5662601", "dataset_id": "0314ed49-8ab7-4492-8915-ebce1869b4d3", "general_rows": 0}
+{"at": "2026-12-17T05:56:23+00:00", "event": "spend", "kind": "chat_completions", "credits_from_usage": 0.94, "out": "data/other/wtrainB (stopped: client timeout too short)", "rows": 3461}
+{"at": "2026-12-17T05:56:23+00:00", "event": "spend", "kind": "chat_completions", "credits_from_usage": 0.48, "out": "data/other/wtestB (stopped: client timeout too short)", "rows": 597}
+{"at": "2026-12-17T06:19:22+00:00", "event": "finished", "kind": "autoscientist", "name": "N_outside", "run_id": "76975b7a-779c-4e38-a09d-da04f5662601", "status": "succeeded", "best_win_rate": 0.4459, "error": null}
+{"at": "2026-12-17T06:36:35+00:00", "event": "download", "dataset_id": "774ebb31-71fb-4868-8184-a8247d1d8ce7", "file": "data/adapted/train3_raw.csv", "rows": 21287, "rows_with_seed": 21287}
+{"at": "2026-12-17T06:37:24+00:00", "event": "download", "dataset_id": "1948e844-ffa4-46e4-a535-397709f23a14", "file": "data/adapted/train4_raw.csv", "rows": 18182, "rows_with_seed": 18182}
+{"at": "2026-12-17T06:38:50+00:00", "event": "upload", "dataset_id": "1d6a91ea-9c50-4c6e-9868-11dde6192c6d", "file": "kaggle:vaibhav2105/saltswap-mix-p/mix_p.upload.jsonl", "name": "saltswap-P_outside2"}
+{"at": "2026-12-17T06:39:04+00:00", "event": "ingested", "dataset_id": "1d6a91ea-9c50-4c6e-9868-11dde6192c6d", "rows": 104103}
+{"at": "2026-12-17T06:39:07+00:00", "event": "launch", "kind": "autoscientist", "name": "P_outside2", "run_id": "1ca7b58b-b018-4718-9bfa-60909dd6f1cd", "dataset_id": "1d6a91ea-9c50-4c6e-9868-11dde6192c6d", "general_rows": 0}
+{"at": "2026-12-17T06:55:34+00:00", "event": "spend", "kind": "chat_completions", "credits_from_usage": 0.9024, "out": "data/other/wtestC", "rows": 1133}

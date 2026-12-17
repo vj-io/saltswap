@@ -1,20 +1,21 @@
 {
-  "in": 12422,
-  "kept": 7985,
-  "dropped": 4437,
+  "in": 18182,
+  "kept": 11760,
+  "dropped": 6422,
   "kept_by_path": {
-    "seeded": 7985
+    "seeded": 11760
   },
-  "completion_reverted": 7527,
+  "completion_reverted": 11098,
   "drop_reasons": {
-    "task_header_missing": 2228,
-    "candidate_block_changed": 1932,
-    "numbers_lost": 170,
-    "line_missing": 104,
-    "text_block_missing": 3
+    "task_header_missing": 3169,
+    "candidate_block_changed": 2841,
+    "numbers_lost": 270,
+    "line_missing": 137,
+    "text_block_missing": 4,
+    "duplicate_prompt": 1
   },
-  "keep_rate": 0.6428,
-  "held_out_prompts_checked": 10621,
+  "keep_rate": 0.6468,
+  "held_out_prompts_checked": 17641,
   "removed_matching_held_out": 0,
-  "final_rows": 7985
+  "final_rows": 11760
 }

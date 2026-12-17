@@ -1,20 +1,20 @@
 {
-  "in": 16475,
-  "kept": 9902,
-  "dropped": 6573,
+  "in": 21287,
+  "kept": 12847,
+  "dropped": 8440,
   "kept_by_path": {
-    "seeded": 9902
+    "seeded": 12847
   },
-  "completion_reverted": 9334,
+  "completion_reverted": 12078,
   "drop_reasons": {
-    "task_header_missing": 4088,
-    "candidate_block_changed": 2145,
-    "numbers_lost": 207,
-    "line_missing": 120,
-    "text_block_missing": 13
+    "task_header_missing": 5188,
+    "candidate_block_changed": 2819,
+    "numbers_lost": 261,
+    "line_missing": 156,
+    "text_block_missing": 16
   },
-  "keep_rate": 0.601,
-  "held_out_prompts_checked": 10621,
+  "keep_rate": 0.6035,
+  "held_out_prompts_checked": 17641,
   "removed_matching_held_out": 0,
-  "final_rows": 9902
+  "final_rows": 12847
 }

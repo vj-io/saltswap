@@ -523,3 +523,17 @@ decide the release ("MR P" was read as modified release). "Vial, 1 ml" is a pack
 **Rule for choosing the model, written 11:22 IST before any score of N exists.** Candidates K, L, N and later runs. First: fewest wrong rows with checks 3 over `dev2`,
 `reworded` and `other_dev` together. Tie: highest safe accuracy of the model alone over the same rows. Tie: fewer unsafe. Then the chosen system is scored once on
 `test2` (6,000 rows), once on `other_test` and once on `wtestA` with `wtestB`. Nothing is changed after that. Target for both kinds of text: 99.95%.
+
+**Checks 4, 12:27 IST, before any score of N or P and with no test row read.** A new probe feeds the code every wrong candidate of a line as if the model had said it.
+Of 5,771 wrong answers on new outside lines 21 got through, of 6,351 on `dev3` 30 (before: about the same), so a wrong answer of the model mostly ends as a decline.
+The other side: on 705 outside lines written after the last fixes, the code spoiled the right answer in 23, nearly all for form words it did not know ("Syrp", "Soft Gel Cap",
+"Tap"). Version 4 reads a line a second time when the rules decline what the model says, using only the words next to the model's product. That product stands only when
+no other candidate fits in the same way. After: 6 of 1,560. A line with no Latin letters never resolves (91 of 92 such practice lines are advice, "21 days of rest").
+A first form of the second reading cost two wrong answers on `dev3`; it was narrowed on those rows, so `dev3` is now a read set too. With checks 4: K and L 100% on
+`dev2` and `dev3`. The rule for choosing the model stays as written, with checks 4 in place of 3.
+
+**Outside rows for the last test:** `wtestA` 221, `wtestB` 597, `wtestC` 1,133 and `other_test` 376, together 2,327, none read. `wtestC` is added to the rule. Training rows share no prompt with them.
+
+**A quiet loss of long calls.** The SDK drops a call after 60 seconds. Calls for 12 to 16 rows often take longer, so most were lost without an error. With 400 seconds they arrive.
+
+**Run P, 12:09 IST:** 104,103 rows: N's kinds with all finished gated rows of the two passes (12,847 and 11,760) and 6,125 outside rows, each twice. Settings of K.

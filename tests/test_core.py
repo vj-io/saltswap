@@ -530,3 +530,23 @@ def test_40_pack_lines_and_volumes_of_other_writers():
     assert fix("Cetrimide lotion\nEach 100 ml contains: Cetrimide 1 %", "lotion", None, S("cetrimide", 1, "%"))["per"] is None
     two = fix("LEVO-CETIRIZINE + MONTELUKAST\nEach tablet contains: lvocetirizine 5 mg, montelukast 10 mg", "tablet", None, S("levocetirizine", 5), S("montelukast", 10))
     assert [x["name"] for x in two["salts"]] == ["levocetirizine", "montelukast"]
+
+
+def test_41_second_reading_of_a_line():
+    """The line is read again for the model's product; it stands only when that product alone fits."""
+    from saltswap.checked import like_form, plain_line, read_line
+    from saltswap.prompts import rx_prompt
+    from saltswap.schema import make_output
+    assert like_form("Syrp", "Easkof-LA Syrup") and like_form("Suspend", "Sudamine Suspension") and not like_form("Syrp", "Telma 40 Tablet")
+    names = ["Nudol 100mg/500mg Tablet", "Nudop 200mg Tablet", "Vofid 0.2mg Tablet"]
+    brands = {"nudol", "nudop", "vofid"}
+    assert plain_line("Nudop 200mg Tap OD for 30 days", names[1], brands) == "Nudop 200mg tablet"
+    assert plain_line("Nudop 200mg Tap OD for 30 days", names[2], brands) is None
+    assert plain_line("T. Nudop TG 1 - 0 - 1 x14d", names[1], brands) == "T. Nudop"
+    cands = [(f"C{k}", {"name": n, "manufacturer": "M", "composition_text": c}) for k, (n, c) in
+             enumerate(zip(names, ("Aceclofenac (100mg) + Paracetamol (500mg)", "Ofloxacin (200mg)", "Voglibose (0.2mg)")), 1)]
+    say = lambda cid: make_output("resolved", candidate_id=cid, form="tablet", release="plain", salts=[{"name": "x", "strength": 1, "unit": "mg"}])
+    read = lambda line, cid: read_line(rx_prompt(line, cands), say(cid), brands)
+    assert read("Nudop 200mg Tap OD for 30 days", "C2")["candidate_id"] == "C2"
+    assert read("Nudop 200mg Tap OD for 30 days", "C3")["candidate_id"] != "C3"
+    assert read("21 दिन आराम करें", "C1")["reason"] == "not_a_medicine"

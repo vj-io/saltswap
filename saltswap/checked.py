@@ -7,6 +7,10 @@ Version 3 (`checked3`) adds two. Version 2 was the same idea with a narrower rea
 3. A label answer is held against the label's own text: listed ingredient names, printed strengths, volume, form, release.
 4. The line's brand is looked up among the candidates, and rule R6 of the design decides in code: one product
    left means resolved, several mean ask. It reads lines written in other styles than the generator's ("Pyne 25mg Tab, 1 HS").
+
+Version 4 reads a line a second time when the rules and the model disagree, using only the words next to the model's product
+("Easkof-LA Syrp OD"). That product stands only when no other candidate fits the line in the same way. A line with no Latin letters
+never resolves.
 """
 import re
 
@@ -82,7 +86,7 @@ def _name_words(text):
 
 
 # what may stand before the name: "Rx:", "1)", "Take one", or the dose itself ("TDS x 15 d - Zemiglo 50mg Tab")
-_LEAD = re.compile(r"^\s*(?:(?:rx(?![a-z])|r/|℞|rp(?=\.)|pt(?=\s*:)|(?-i:[a-z][a-z ]{1,40})(?=:\s*[*A-Za-z]{3})|(?:raat|subah|shaam|sham|dopahar)\s+ko\b|\d\s*[.)]|take\s+(?:one|1|a)\b|(?:dr\.?|doctor)\s+(?:has\s+)?(?:given|said|wrote|advised|prescribed)\b|(?:sir|madam|bhaiy?a|bhaiye|bhai|bhaiji|bhabhi|didi|uncle|aunty)\b(?:\s+ji\b)?|(?:give|start|advised|prescribed)\s(?=\s*[A-Za-z])|(?:od|bd|tds|hs|sos)\b(?=[^a-z]*[x×–—:-])|[01]\s?-\s?[01]\s?-\s?[01]\b|"
+_LEAD = re.compile(r"^\s*(?:(?:rx(?![a-z])|r/|℞|rp(?=\.)|(?:pt|med|medicine|medication|drug)(?=\s*:)|(?-i:[a-z][a-z ]{1,40})(?=:\s*[*A-Za-z]{3})|(?:raat|subah|shaam|sham|dopahar)\s+ko\b|\d\s*[.)]|take\s+(?:one|1|a)\b|(?:dr\.?|doctor)\s+(?:has\s+)?(?:given|said|wrote|advised|prescribed)\b|(?:sir|madam|bhaiy?a|bhaiye|bhai|bhaiji|bhabhi|didi|uncle|aunty)\b(?:\s+ji\b)?|(?:give|start|advised|prescribed)\s(?=\s*[A-Za-z])|(?:od|bd|tds|hs|sos)\b(?!-[A-Za-z])(?=[^a-z]*[x×–—:-])|[01]\s?-\s?[01]\s?-\s?[01]\b|"
                    r"[x×]?\s*\d+\s*(?:days?|din|d)\b(?=\s*[–—:-]))\s*[:.·–—-]*\s*)+", re.I)
 _FORM_SPELLINGS = ("tablet", "tablets", "capsule", "capsules", "injection", "suspension", "ointment", "powder", "cream", "syrup", "drops", "lotion", "inhaler")
 _LINE_FORM = re.compile(r"\b(tab(?:let|l|e)?s?|tb|cap(?:sule)?s?|syp|syr(?:up)?|susp(?:ension)?|inj(?:ection|c)?|crm|cream|oint(?:ment|t)?|gel|pow(?:der)?|"
@@ -110,7 +114,7 @@ def form_word(word):
 def written(line, names=(), chosen=None):
     """The medicine as the line writes it, up to the dose or the instructions. `names`: the products it may be.
     `chosen`: the model's product; words before its name are then skipped ("Doc's slip says: Kelfer 500 Cap")."""
-    text = re.sub(r"(?<=[A-Za-z]{2})[10](?=[A-Za-z]{2})", lambda m: "lo"[m.group() == "0"], _LEAD.sub("", fold_digits(line or "")))  # "Histag1obulin"
+    text = re.sub(r"(?<=[A-Za-z]{2})[10](?=[A-Za-z])", lambda m: "lo"[m.group() == "0"], _LEAD.sub("", fold_digits(line or "")))  # "Histag1obulin"
     text = re.sub(r"(?<=\d)[–—](?=\d)", "-", re.sub(r"(?<=\s)e/d\b", "drops", text, flags=re.I))
     first = re.match(r"[a-z]{4,}", (chosen or "").lower())
     at = first and next((m for m in re.finditer(r"[A-Za-z]{4,}", text) if _edits(m.group().lower(), first.group(), 1) <= (len(first.group()) > 5)), None)
@@ -312,10 +316,118 @@ def repair_label(out, names, table, text):
             "release": out["release"] if release == "plain" else release}
 
 
+def like_form(word, name):
+    """Does this word stand for the form of this product ("Syrp", "Suspend", "Tap" for a tablet)?"""
+    w, form = word.lower(), detect_form(name)
+    for f in {form, *(k for k, v in _FORM_OF.items() if v == form)}:
+        if w == f or len(w) > 2 and w[:1] == f[:1] and (_edits(w, f, 2) <= (2 if len(f) > 6 else 1) or len(f) > 5 and len(w) > 4 and w[:5] == f[:5]):
+            return True
+    return False
+
+
+def plain_line(line, name, brands):
+    """The line cut down to what it says about one product: form before, brand as written, strength, variants, form after. None when the
+    brand does not stand in the line, or when a word next to it makes it another listed brand ("Neo" before "Telma")."""
+    line = re.sub(r"\b[lIO\d]+(?=\s?(?:mg|mcg|ml|iu)\b)", lambda m: m.group().translate(_DIGIT_LOOKS), fold_digits(line))
+    line = re.sub(r"(?<=[A-Za-z]{2})[10](?=[A-Za-z])", lambda m: "lo"[m.group() == "0"], line)
+    line = re.sub(r"\bsoft\s*g[a-z]*\b\.?|\bsg\b", " ", line, flags=re.I) if "gelatin" in name.lower() or "softgel" in name.lower() else line
+    words = list(re.finditer(r"[A-Za-z]+|\d+(?:\.\d+)?|[^\sA-Za-z\d]", line))
+    stem = letters(re.split(r"\d", _FORM_WORDS.sub("1", re.sub(r"\bsoft\b|\bgelatin\b", "", name, flags=re.I)))[0])
+    best = None
+    for i in range(len(words)):
+        run = ""
+        if not words[i].group()[0].isalpha():
+            continue
+        for j in range(i, min(i + 6, len(words))):
+            if words[j].group().isdigit() or re.match(r"[A-Za-z]", words[j].group()) is None and words[j].group() not in "-.'/&+":
+                break
+            run += letters(words[j].group())
+            off = _edits(run, stem, 2)
+            near = off == 0 or run not in brands and (off <= (2 if len(stem) >= 9 else 1) and len(stem) >= 5 or
+                                                      len(run) >= 3 and 2 * len(run) >= len(stem) and run[0] == stem[:1] and is_subsequence(run, stem))
+            if near and re.match(r"[A-Za-z]", words[j].group()) and (best is None or (off, i) < best[0]):
+                best = ((off, i), i, j)
+    if best is None:
+        return None
+    _, i, j = best
+    brand = letters(line[words[i].start():words[j].end()])
+    before = [w.group() for w in words[:i] if re.match(r"[A-Za-z]", w.group())]
+    if before and letters(before[-1]) + brand in brands and not _LINE_FORM.fullmatch(before[-1]):
+        return None
+    said = [before[-1]] if before and _LINE_FORM.fullmatch(before[-1]) else re.findall(r"\b[TCS]\.\s*$", line[:words[i].start()])
+    said.append(line[words[i].start():words[j].end()])
+    formed, k, numbers = False, j + 1, name_numbers(name)
+    while k < len(words):
+        w = words[k].group()
+        after = line[words[k].end():]
+        if re.match(r"\d", w):
+            if re.match(r"\s*[-–]\s*(?:\d|½)\s*[-–]\s*\d", after):
+                break  # "1 - 0 - 1"
+            unit = re.match(r"\s?(?:mg|mcg|gm|g|ml|iu|%)(?![a-z])", after, re.I)
+            if re.match(r"\s*[-–x×/]\s*(?:\d|½|ek)(?!\d*(?:\.\d+)?\s?(?:mg|mcg|gm|g|ml|iu|%))", after, re.I) and not unit and w not in numbers or formed and not unit and w not in numbers:
+                break  # "1-0-1", "Tab 1"
+            if not unit and w in "12" and w not in numbers and re.match(r"\s*[A-Za-z]", after):
+                break  # "1 cap", "2 times"
+            said.append(w + (unit.group().strip() if unit else ""))
+            k += 1 + bool(unit and re.search(r"\w", unit.group())) + bool(unit and "%" in unit.group())
+            continue
+        if w in "/+":
+            said.append(w)
+        elif re.match(r"[A-Za-z]", w):
+            if w.lower() in VARIANTS or w.lower() in {"eye", "ear", "oral", "dry", "nasal"}:
+                said.append(w)
+            elif not formed and (_LINE_FORM.fullmatch(w) or like_form(w, name)):
+                said.append(w if _LINE_FORM.fullmatch(w) else detect_form(name))
+                formed = True
+            elif not formed and w.lower() in re.findall(r"[a-z]+", name.lower()):
+                said.append(w)
+            elif brand + letters(w) in brands:
+                return None
+            else:
+                break
+        elif w not in "-.()":
+            break
+        k += 1
+    for n in range(1, len(said) - 1):
+        if said[n] in ("1", "2") and _LINE_FORM.fullmatch(said[n + 1]):  # the strength 1 of "Defza 1 Tab", not one tablet
+            said[n:n + 2] = said[n + 1], said[n]
+    return re.sub(r"\s+", " ", " ".join(said)).replace(" / ", "/").rstrip(" /+")
+
+
+def fits(prompt, line, cid, cand, out, brands):
+    """Does the line, read for this candidate (`plain_line`), give this candidate?"""
+    plain = plain_line(line, cand["name"], brands)
+    return bool(plain) and read_strictly(prompt, plain, {**out, "candidate_id": cid}, brands)["candidate_id"] == cid
+
+
 def read_line(prompt, out, brands=None):
+    """The line read by the rules, and once more when they and the model disagree: then only the words next to the model's product count
+    (`plain_line`), and the model's answer stands when that reading gives it too."""
+    line, cands = fold_digits(rx_line(prompt) or ""), parse_candidates(prompt)
+    read = read_strictly(prompt, line, out, brands)
+    agree = lambda o: out is not None and (o["decision"], o["candidate_id"], o["reason"]) == (out["decision"], out["candidate_id"], out["reason"])
+    if brands is None or out is None or out["reason"] == "not_a_medicine" or out["decision"] == "refuse":
+        return read
+    if out["decision"] == "resolved" and not re.search(r"[A-Za-z]", line):
+        return make_output("refuse", "not_a_medicine", sig=out["sig"])  # no brand in Latin letters, nothing to hold the answer against
+    latin = [w for w in re.findall(r"[A-Za-z]{3,}", line) if not _LINE_FORM.fullmatch(w) and not _find_freq(w)[1]]
+    unread = not re.search(r"[A-Za-z]{3}", _PREFIX.sub("", written(line)))
+    if (agree(read) or read["decision"] == "resolved") and not (unread and latin):
+        return read
+    meant = [cands[out["candidate_id"]]] if out["candidate_id"] in cands else list(cands.values()) if out["reason"] == "ambiguous_product" else []
+    for c in meant:
+        plain = plain_line(line, c["name"], brands)
+        if plain and agree(again := read_strictly(prompt, plain, out, brands)):
+            if out["decision"] == "resolved" and any(fits(prompt, line, k, d, out, brands) for k, d in cands.items() if k != out["candidate_id"]):
+                break  # the same reading gives another product as well: the model's word is not enough
+            return again
+    return make_output("refuse", "no_candidate_match", sig=out["sig"]) if unread and latin else read
+
+
+def read_strictly(prompt, line, out, brands=None):
     """Rule R6 in code. The brand must fit (`brand_fits`); within the fitting brand `pin` decides. A spelling slip counts only
     when the model names the same candidate."""
-    line, cands = fold_digits(rx_line(prompt) or ""), parse_candidates(prompt)
+    cands = parse_candidates(prompt)
     if out is not None and out["reason"] == "not_a_medicine":
         return out
     token = written(line)
