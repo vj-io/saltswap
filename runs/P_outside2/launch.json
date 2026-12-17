@@ -1,0 +1,55 @@
+{
+  "run_id": "1ca7b58b-b018-4718-9bfa-60909dd6f1cd",
+  "csv": null,
+  "args": {
+    "dataset_id": "1d6a91ea-9c50-4c6e-9868-11dde6192c6d",
+    "model": "Qwen/Qwen3.5-4B",
+    "training_method": "instruction",
+    "column_mapping": {
+      "prompt": "original_prompt",
+      "completion": "original_completion"
+    },
+    "max_iterations": 1,
+    "target_win_rate": 0.7,
+    "augmentation_domain_rows": 0,
+    "augmentation_general_rows": 0,
+    "idempotency_key": "saltswap-P_outside2",
+    "hyperparams": {
+      "training_type": "lora",
+      "n_epochs": 3,
+      "learning_rate": 0.0002,
+      "batch_size": 8,
+      "lora_r": 64,
+      "lora_alpha": 128,
+      "lora_dropout": 0.05,
+      "warmup_ratio": 0.05,
+      "weight_decay": 0.01,
+      "lr_scheduler_type": "cosine",
+      "train_on_inputs": false
+    }
+  },
+  "run": {
+    "id": "1ca7b58b-b018-4718-9bfa-60909dd6f1cd",
+    "dataset_id": "1d6a91ea-9c50-4c6e-9868-11dde6192c6d",
+    "model": "Qwen/Qwen3.5-4B",
+    "status": "running",
+    "created_at": "2026-12-17 06:39:07.211000+00:00",
+    "completed_at": null,
+    "iterations_completed": 0.0,
+    "max_iterations": 1.0,
+    "target_win_rate": 0.7,
+    "best_win_rate": null,
+    "training_method": "instruction",
+    "alignment_dpo_fraction": null,
+    "best_hyperparams": null,
+    "column_mapping": {
+      "prompt": "original_prompt",
+      "completion": "original_completion"
+    },
+    "warm_start": null,
+    "download_available": false,
+    "error": null,
+    "score_metric": "win_rate",
+    "best_accuracy": null
+  }
+}

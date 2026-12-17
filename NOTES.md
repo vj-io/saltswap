@@ -544,3 +544,6 @@ ahead of K there (99.6 against 99.0 over the same 2,124 rows). `other_dev` is to
 products kept out of training; rows about products of the last test are removed). It joins the rule's list of practice sets before any run is scored on it.
 
 **Run Q, 12:31 IST:** P's kinds with all 8,904 outside rows, each twice: 109,655 rows. Settings of K.
+
+**Baselines on the last test, 12:33 IST.** The example-prompted base model and the released round 1 model (B) are fixed systems, so their predictions on the first 1,500 rows of `test2`
+and on `wtestA`, `wtestB`, `wtestC` are made now. Their scores are opened together with those of the chosen version.

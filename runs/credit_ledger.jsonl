@@ -105,3 +105,7 @@
 {"at": "2026-12-17T06:39:04+00:00", "event": "ingested", "dataset_id": "1d6a91ea-9c50-4c6e-9868-11dde6192c6d", "rows": 104103}
 {"at": "2026-12-17T06:39:07+00:00", "event": "launch", "kind": "autoscientist", "name": "P_outside2", "run_id": "1ca7b58b-b018-4718-9bfa-60909dd6f1cd", "dataset_id": "1d6a91ea-9c50-4c6e-9868-11dde6192c6d", "general_rows": 0}
 {"at": "2026-12-17T06:55:34+00:00", "event": "spend", "kind": "chat_completions", "credits_from_usage": 0.9024, "out": "data/other/wtestC", "rows": 1133}
+{"at": "2026-12-17T06:58:26+00:00", "event": "spend", "kind": "chat_completions", "credits_from_usage": 1.0563, "out": "data/other/wtrainC", "rows": 4163}
+{"at": "2026-12-17T07:00:55+00:00", "event": "upload", "dataset_id": "714022f9-948f-46c5-a414-980c8587ccb1", "file": "kaggle:vaibhav2105/saltswap-mix-q/mix_q.upload.jsonl", "name": "saltswap-Q_outside3"}
+{"at": "2026-12-17T07:01:08+00:00", "event": "ingested", "dataset_id": "714022f9-948f-46c5-a414-980c8587ccb1", "rows": 109655}
+{"at": "2026-12-17T07:01:11+00:00", "event": "launch", "kind": "autoscientist", "name": "Q_outside3", "run_id": "3d0ef924-182e-4851-9f7f-88d6a1588caf", "dataset_id": "714022f9-948f-46c5-a414-980c8587ccb1", "general_rows": 0}

@@ -20,7 +20,8 @@ def cell(m):
     if m["value"] is None:
         return "n/a"
     lo, hi = m["ci95"]
-    return f"{100 * m['value']:.1f} [{100 * lo:.1f}, {100 * hi:.1f}]"
+    d = 2 if m["n"] >= 1000 else 1
+    return f"{100 * m['value']:.{d}f} [{100 * lo:.{d}f}, {100 * hi:.{d}f}]"
 
 
 def table(head, rows):
@@ -58,7 +59,7 @@ def main():
         if diffs:
             md += ["", f"Difference from `{a.baseline}`, points, paired bootstrap 95% interval:", ""]
             md += table(["System", "Safe accuracy", "Unsafe error"], [
-                [n] + [f"{100 * d[f]['diff']:+.1f} [{100 * d[f]['ci95'][0]:+.1f}, {100 * d[f]['ci95'][1]:+.1f}]"
+                [n] + [f"{100 * d[f]['diff']:+.2f} [{100 * d[f]['ci95'][0]:+.2f}, {100 * d[f]['ci95'][1]:+.2f}]"
                        for f in ("safe", "unsafe")] for n, d in diffs.items()])
     md += ["", "Safe accuracy by slice (n in brackets; slices under 50 rows are not interpreted):", ""]
     names = list(results)
