@@ -507,3 +507,19 @@ from the print together with the strength (a fault before: "1000 mg" could becom
 decide the release ("MR P" was read as modified release). "Vial, 1 ml" is a pack size, not the volume of the strength.
 
 **Call limit, exact:** the response header says 25 calls per clock minute for the account. The writers now start 24.
+
+**Internet outage and a way round it (10:40 to 11:13 IST).** The 90 MB upload to Adaption failed three times. The file went to a private Kaggle dataset as an
+18 MB zip and Adaption imported it from there in its `raw` mode. Run N started at 11:15.
+
+**Adaptive Data passes over `train3` and `train4`.** Both were still running when their finished rows were downloaded (16,475 and 12,422). The gate kept
+9,902 (60.1%) and 7,985 (64.3%); most drops had lost the task header or changed the candidate list.
+
+**Run N:** 88,994 rows: K's 67,438, the 17,887 gated rows, and about 3,800 rows written by three other models from training products. Settings of K.
+
+**Checks 3, last round of fixes, made on 1,678 lines and 1,456 labels of run N's kind (training products only).** Before: the right answer spoiled in 38 lines and
+9 labels. After: 7 and 2, and of those most have a faulty key (the writer changed the brand into another listed one). New: Hindi words before and after the name
+("bhaiya ki dawa:", "raat ko"), more spellings of forms ("Pdr", "Injeczion"), a batch code is no release, "in 2 ml" is a volume.
+
+**Rule for choosing the model, written 11:30 IST before any score of N exists.** Candidates K, L, N and later runs. First: fewest wrong rows with checks 3 over `dev2`,
+`reworded` and `other_dev` together. Tie: highest safe accuracy of the model alone over the same rows. Tie: fewer unsafe. Then the chosen system is scored once on
+`test2` (6,000 rows), once on `other_test` and once on `wtestA` with `wtestB`. Nothing is changed after that. Target for both kinds of text: 99.95%.

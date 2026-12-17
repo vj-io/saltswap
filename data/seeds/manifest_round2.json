@@ -82,5 +82,17 @@
     "ingredient_names": 1476,
     "prompts_avoided": 77400,
     "sha256": "facd7b3320a05ddd078323586827733055e905ca24f73721254283f401173ca9"
+  },
+  "test2": {
+    "part": "test",
+    "rows": 6000,
+    "seed": 4007,
+    "spread": 0.0,
+    "damage": false,
+    "strip_share": 0.45,
+    "generator": "1.5.1",
+    "ingredient_names": 607,
+    "prompts_avoided": 177400,
+    "sha256": "a9782352f11a82eb4096143d824807d76a7d5e8d180d9538d58f3615b922d434"
   }
 }

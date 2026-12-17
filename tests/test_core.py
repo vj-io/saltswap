@@ -509,3 +509,24 @@ def test_39_lines_as_other_people_write_them():
     slip = ("Tab rutogesik SP 1-0-0", "Rutogesic SP Tablet")
     assert ask(*slip, pick="C1") == "C1" and ask(*slip) == "no_candidate_match"  # a slip needs the model to agree
     assert ask(*slip, pick="C1", brands={"rutogesiksp"}) == "no_candidate_match"  # and no listed medicine of that name
+    for line in ("bhaiya ki dawa: Tab Pyne 25mg raat ko", "Pt: Pyne 25mg Tab \u2014 0-0-1 (night)", "Pyne 25mg Tablett Har raat x 7", "Pyne 25mg Tab \u2192 1 goli"):
+        assert ask(line, *pyne) == "C1", line
+    assert ask("Adapure Jel raat ko lagana hai", "Adapen Gel", "Adapure Gel") == "C2"
+    assert ask("Reedec 25mg Injeczion BD", "Reedec 50mg Injection", "Reedec 25mg Injection") == "C2"
+    assert ask("Tab Nuforce Dusting Powder 1-0-1", "Nuforce Dusting Powder", "Nuforce 50mg Tablet") == "C1"
+    assert ask("DR Gel-ON Oral Susp 1-0-0", "Drona 50mg Injection", "DR Gel-ON Oral Suspension") == "C2"
+
+
+def test_40_pack_lines_and_volumes_of_other_writers():
+    """A batch code or a price line is no release, "in 2 ml" is a volume, and a part of a longer name is no ingredient."""
+    names = {"estradiol", "adenosine", "cetirizine", "levocetirizine", "montelukast", "cetrimide"}
+    table = lookup_names(names)
+    def fix(text, form, per, *salts):
+        said = make_output("resolved", salts=list(salts), form=form, release="plain", per=per)
+        return checked3(strip_prompt(text), said, names, table)
+    for text in ("ENDTHIK TABLET | Each tablet contains: Estradiol IP 2 mg | MR P RS. 210.00", "Tab\nEach tab: Estradiol 2 mg\nB.N. TBS/MR/2291"):
+        assert fix(text, "tablet", None, S("estradiol", 2))["release"] == "plain", text
+    assert fix("ADENOSINE 6 MG IN 2 ML INJECTION", "injection", "2 ml", S("adenosine", 6))["per"] == "2 ml"
+    assert fix("Cetrimide lotion\nEach 100 ml contains: Cetrimide 1 %", "lotion", None, S("cetrimide", 1, "%"))["per"] is None
+    two = fix("LEVO-CETIRIZINE + MONTELUKAST\nEach tablet contains: lvocetirizine 5 mg, montelukast 10 mg", "tablet", None, S("levocetirizine", 5), S("montelukast", 10))
+    assert [x["name"] for x in two["salts"]] == ["levocetirizine", "montelukast"]
