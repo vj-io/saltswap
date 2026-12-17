@@ -660,3 +660,29 @@ def test_48_names_the_label_does_not_print_and_written_forms():
     assert line("Tobaren DM ED gtts OD", "Tobaren DM Eye Drop", "Tobaren Eye Drop") == "resolved"
     assert line("DV-Para Oral Drop (Banana) OD", "DV-Para Oral Drop Banana", "DV Para 650mg Tablet") == "resolved"
     assert line("Take Neurokem D 50/20 Cap DR OD", "Neurokem D 50/20 Capsule DR", "Neurofix Injection") == "resolved"
+
+
+def test_49_the_label_part_that_is_read_and_products_listed_twice():
+    from saltswap.checked import checked3, lookup_names
+    from saltswap.prompts import rx_prompt, strip_prompt
+    from saltswap.schema import make_output
+    names = {"azithromycin", "propylene glycol", "aluminium hydroxide", "oxetacaine", "nandrolone decanoate"}
+    table = lookup_names(names)
+    def label(text, salts, form, per=None, release="plain"):
+        salts = [{"name": n, "strength": q, "unit": u} for n, q, u in salts]
+        out = checked3(strip_prompt(text), make_output("resolved", form=form, release=release, per=per, salts=salts), names, table)
+        return [s["name"] for s in out["salts"]], out["form"]
+    assert label("AZIWIN SYRUP\nAzithromycin I.P. .... 200 mg per 5 ml\nAlso contains: sucrose, propylene glycol, flavours", [("azithromycin", 200, "mg")], "syrup", "5 ml") == (["azithromycin"], "syrup")
+    assert "oxetacaine" in (got := label("AICAIN Oral Gel\nEach 5 ml\nAluminium Hydroxide Gel, Dried IP\n.... 0.291 mg\nOxetacaine IP\n.... 10 mg",
+                                         [("aluminium hydroxide gel dried", .291, "mg"), ("oxetacaine", 10, "mg")], "gel", "5 ml")[0]) and len(got) == 2
+    assert label("NANDROLONE DECANOATE 25 MG\nMRP 92.50 PER AMPOULE", [("nandrolone decanoate", 25, "mg")], "other") == (["nandrolone decanoate"], "injection")
+    def line(text, products, decision="resolved", cid="C1", reason=None):
+        cands = [(f"C{i + 1}", {"name": n, "manufacturer": "X", "composition_text": "Calcitriol (0.25mcg)"}) for i, n in enumerate(products)]
+        sig = {"freq": "OD", "days": None}
+        out = make_output("resolved", candidate_id=cid, form="tablet", release="plain", salts=[{"name": "x", "strength": 1, "unit": "mg"}], sig=sig) if decision == "resolved" else make_output(decision, reason, sig=sig)
+        return checked3(rx_prompt(text, cands), out, names, table, {"caldilead"})["decision"]
+    assert line("TelmiPrime AM, OD", ["Telmiprime AM Tablet", "Telmiprime AM  Tablet"]) == "needs_clarification"
+    assert line("Cholvak D3 softgel capsul OD", ["Cholvac-D3 Softgel Capsule", "C-Hop 400mg Soft Gelatin Capsule"]) == "resolved"
+    assert line("C. golwishma softgel OD", ["Glowishma Softgel Capsule", "Glowishma TX 500mg Tablet"]) == "resolved"
+    assert line("Nosore Gel Paan 5 दिन OD", ["Nosore Gel Paan", "Nosect Syrup"]) == "resolved"
+    assert line("IZ K Tab OD", ["IZ K Cream", "IZ K Lotion"], "needs_clarification", reason="ambiguous_product") == "needs_clarification"

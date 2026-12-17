@@ -609,3 +609,11 @@ one listed ingredient that it nearly prints, becomes that one; before, this was 
 in drops is a preservative. (4) A strength printed beside the name is kept when the label also prints it per 100 ml. (5) Lines: "Soft Gel Cap", "ED gtts", "Take ...", a longer product name when only it has the written form, and asking back
 is accepted when several brands fit with a slip. The same 2,500 rows afterwards: 10 wrong, 6 unsafe; that figure is no longer honest. Right labels spoiled: train4_gated 30, train3_gated 11, as before.
 A second set of 3,348 such rows is being answered, to measure checks 7 honestly.
+
+**Honest score of checks 7 on outside text, 17:13 IST.** N on 3,348 more rows that it never saw and that no rule was written from (`wtrainD`, `wtrainE`, second half): alone 98.39% (54 wrong, 39 unsafe), with checks 7 99.01%
+(33 wrong, 18 unsafe). Of the 33, about 11 have a doubtful key (a volume or a longer name that the writer added or dropped), 13 are mistakes of the model that the checks cannot see, and 9 came from the checks or could be caught by them.
+**So the target of 99.95% is not reached on text that other models wrote.** On our own generated practice rows it is (dev2: 0 wrong of 1,500).
+
+**Checks 8, frozen 17:24 IST, before any answer of N on a locked test was read.** From those 9, test 49: an "also contains" list or a second label in the same text no longer replaces ingredients that the label prints word for word; an
+ingredient whose name holds a listed name is never dropped as a title; "AMPOULE" is an injection; one product name listed twice is asked back; "Softgel" inside a name; "5 दिन" is a number of days; the model's question stands when the line's form
+fits none of several products. Practice rows as before: N 2 wrong of 2,987, right answers spoiled unchanged. The same 3,348 rows afterwards: 26 wrong, 15 unsafe (no longer honest). No more changes to the checks after this line.
