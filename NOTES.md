@@ -547,3 +547,11 @@ products kept out of training; rows about products of the last test are removed)
 
 **Baselines on the last test, 12:33 IST.** The example-prompted base model and the released round 1 model (B) are fixed systems, so their predictions on the first 1,500 rows of `test2`
 and on `wtestA`, `wtestB`, `wtestC` are made now. Their scores are opened together with those of the chosen version.
+
+**A second Adaption account, 12:49 IST.** The organisers gave a further 1,250 credits on an account of their own, as the participant confirmed. Its rows in the ledger are marked `"account": 2`. First use:
+an Adaptive Data pass over 8,546 training rows of other writers (quote 103 credits, 117 minutes, Hindi only for the translated fifth), and 6,000 more training rows
+from five writers, three of them new (`deepseek-v4.1-flash`, `qwen3.5-397b`, `glm-5.2`). The first account writes another 6,000 (`wtrainE`).
+
+**New practice set `wdev`: 863 outside rows,** 528 lines and 335 labels, test-side products, closed at 12:52 before any version was scored on it. Rows about products of the last test were removed
+(80 of 672 in a first count). With the right answer given, checks 4 spoiled 2 of its first 592 rows. These are the first honest rows for checks 4, so on outside text the code alone
+costs about 0.3 points.

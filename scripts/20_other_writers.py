@@ -27,7 +27,8 @@ from saltswap.seeds import SMUDGE, Generator  # noqa: E402
 
 # credits per million tokens, input and output: docs.adaptionlabs.ai/inference-stacks/models, 17 December 2026
 PRICE = {"gemma-4-31b-it": (0.09, 0.34), "glm-5.3-flash": (0.15, 0.50), "nemotron-SEA-LION-v4.8-120b-a12b": (0.08, 0.45),
-         "deepseek-v4.1-flash-1017": (0.30, 1.20), "gemma-4-26b-a4b-it": (0.077, 0.26), "qwen4-35b-a3b": (0.12, 0.72)}
+         "deepseek-v4.1-flash-1017": (0.30, 1.20), "gemma-4-26b-a4b-it": (0.077, 0.26), "qwen4-35b-a3b": (0.12, 0.72),
+         "qwen3.5-397b": (0.55, 3.50), "glm-5.2": (1.40, 4.40)}
 HOUSEHOLD = ["soap", "shampoo", "biscuits", "floor cleaner", "hair oil", "detergent powder", "instant noodles", "face cream", "toothpaste", "tea",
              "mosquito repellent liquid", "pickle", "talcum powder", "fruit drink", "dishwash bar", "room freshener", "potato chips", "lip balm"]
 PACK = ["the foil back of a blister strip, cramped", "the side panel of a carton", "a bottle label", "a small label with the lines broken in odd places",
