@@ -431,6 +431,10 @@ def test_34_names_repaired_from_the_list():
     assert ask("Accclofenac BP 100 mg, Paracetamol 325 mg", ("acclofenac", 100), ("paracetamol", 325)) == ["aceclofenac", "paracetamol"]
     assert ask("Unlistedine 5 mg", ("unlistedine", 5)) == ["unlistedine"]  # nothing listed looks like it: left as read
     assert ask("Arteether 5 mg", ("arteether", 5)) == ["arteether"]
+    assert ask("Telmisartan 40 mg, Paracetamol 0.1% (as prcservative)", ("telmisartan", 40), ("paracetamol", 1)) == ["telmisartan"]
+    dry = strip_prompt("Arclav Dry 5yrup\nEach 5 ml contains: Paracetamol 5 mg")
+    read = make_output("resolved", salts=[S("paracetamol", 5)], form="syrup", release="plain", per="5 ml")
+    assert checked2(dry, read, names, table)["form"] == "suspension"
 
 
 def test_35_rule_r6_in_code():
@@ -444,6 +448,7 @@ def test_35_rule_r6_in_code():
     assert ask("Zimac 500 BD", "Zimac 250mg Tablet", "Azee 500 Tablet") == "no_candidate_match"
     assert ask("Sulpidon OD 400mg BD", "Sulpidon OD 300mg Tablet", "Sulpidon OD 400mg Tablet") == "C2"
     assert ask("Drops Trac Eye HS", "Trancodol LA Injection") == "no_candidate_match"
+    assert ask("Necor TC 50mg தினம் ஒரு முறை 3 நாட்களுக்கு", "Necor TC 50mg Tablet", "Necozulin 80mg Tablet") == "C1"
 
 
 def test_36_damage_is_for_training_labels(kb):

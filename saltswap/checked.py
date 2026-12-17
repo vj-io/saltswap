@@ -114,6 +114,10 @@ def looks(name):
     return "".join(words)
 
 
+_LABEL_WORDS = {looks(w): w for w in """tablet tablets capsule capsules syrup suspension injection drops cream ointment gel lotion
+inhaler powder dry sustained extended prolonged controlled modified release delayed enteric gastro resistant coated""".split()}
+
+
 def lookup_names(names):
     """Look-alike form -> the listed name; a form shared by two names is left out."""
     table = {}
@@ -123,27 +127,37 @@ def lookup_names(names):
 
 
 def printed_names(text, table):
-    """The listed ingredients that stand in the label's composition, read as a scanner sees them; preservatives left out."""
+    """(listed ingredients that stand in the label's composition, those that stand there only as a preservative),
+    read as a scanner sees them."""
     text = fold_digits(text or "")
     head = re.search(r"c[o0]nta[il1]ns[^:\n]{0,40}:", text, re.I)
     stop = head and _STOP.search(text, head.end())
-    comp = text[head.end():stop.start() if stop else None] if head else ""
-    seen = "|".join(looks(c) for c in re.split(r"[,;]", comp) if "scrvatlv" not in looks(c))
-    found = {k for k in table if len(k) > 5 and k in seen}
-    return {table[k] for k in found if not any(k != o and k in o for o in found)}
+    comp = [looks(c) for c in re.split(r"[,;]", text[head.end():stop.start() if stop else None])] if head else []
+
+    def found(chunks):
+        hits = {k for k in table if len(k) > 5 and any(k in c for c in chunks)}
+        return {table[k] for k in hits if not any(k != o and k in o for o in hits)}
+    active = found([c for c in comp if "scrvatlv" not in c])
+    return active, found([c for c in comp if "scrvatlv" in c]) - active
 
 
-def repair_names(out, names, table, text):
-    """The same answer with each unlisted ingredient name replaced by the listed name it looks like; failing that,
-    by the one listed name printed in the composition that the answer does not hold yet."""
+def repair_label(out, names, table, text):
+    """The model's label answer held against the label's own text: names from the ingredient list, no preservative
+    counted in, form and release as the words on the label say."""
     if out is None or out["decision"] != "resolved":
         return out
     salts = [s if s["name"] in names else {**s, "name": table.get(looks(s["name"]), s["name"])} for s in out["salts"]]
-    odd = [s for s in salts if s["name"] not in names]
-    left = printed_names(text, table) - {s["name"] for s in salts} if len(odd) == 1 else ()
-    if len(left) == 1:
+    active, extra = printed_names(text, table)
+    salts = [s for s in salts if s["name"] not in extra] or salts
+    odd, left = [s for s in salts if s["name"] not in active], active - {s["name"] for s in salts}
+    if len(odd) == len(left) == 1:  # one name that is not printed, one printed name that is missing
         salts = [{**s, "name": next(iter(left))} if s is odd[0] else s for s in salts]
-    return {**out, "salts": sorted(salts, key=lambda s: s["name"])} if len({s["name"] for s in salts}) == len(salts) else out
+    if len({s["name"] for s in salts}) < len(salts):
+        return out
+    words = re.sub(r"[^\W_]+", lambda m: _LABEL_WORDS.get(looks(m.group()), m.group()), text)
+    form, release = detect_form(words), detect_release(words)
+    return {**out, "salts": sorted(salts, key=lambda s: s["name"]), "form": out["form"] if form == "other" else form,
+            "release": out["release"] if release == "plain" else release}
 
 
 def read_line(prompt, out):
@@ -151,6 +165,8 @@ def read_line(prompt, out):
     line, cands = fold_digits(rx_line(prompt) or ""), parse_candidates(prompt)
     if out is not None and out["reason"] == "not_a_medicine":
         return out
+    if out is not None and not re.search(r"[A-Za-z]{3}", _PREFIX.sub("", line)):  # brand in another script: only the model can read it
+        return from_candidate(prompt, out) if out["decision"] == "resolved" else out
     sig = out["sig"] if out is not None else parse_sig(line)
     fits = [{"cid": cid, "name": c["name"], "form": detect_form(c["name"]), "family": letters(brand_family(c["name"]))}
             for cid, c in cands.items() if brand_fits(line, c["name"])]
@@ -166,7 +182,7 @@ def read_line(prompt, out):
     token = line[p.end():] if p else line
     brand = next((len(f["name"].split()[0]) + 3 for f in fits if " od " in f["name"].lower() and " od " in token.lower()), 0)
     _, m = _find_freq(token[brand:])  # "Sulpidon OD 400mg": that OD is the brand's, not a dose
-    token = token[:brand + m.start()] if m else token
+    token = token[:brand + m.start()] if m else re.split(r"[^\W_a-zA-Z0-9]", token)[0]  # a dose in an unknown script is not a strength
     left = pin(fits, name_numbers(token), hint, name_variants(token))
     if not left:  # the named strength is not on the list
         return make_output("refuse", "no_candidate_match", sig=sig)
@@ -181,4 +197,4 @@ def checked2(prompt, out, names, table):
     """`checked` plus the two later checks. Both versions are reported; see NOTES.md."""
     if task_of(prompt) == "rx":
         return read_line(prompt, out)
-    return repair_names(checked(prompt, out, names), names, table, strip_text(prompt))
+    return repair_label(checked(prompt, out, names), names, table, strip_text(prompt))

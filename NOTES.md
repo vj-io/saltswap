@@ -420,3 +420,15 @@ questions too. Not trained on.
 
 **Generator 1.5.0.** `damage` (training rows only): 90% of readable labels are damaged instead of 70%. `train5` is 16,000 such labels. `dev3`
 rebuilt with it is identical.
+
+**Runs D and E on `dev2` (06:25 IST), model alone.** D (16,000 new rows) 97.3% safe, 2.1% unsafe. E (the same rows plus 2,512 gated Adaptive Data rows,
+nothing else changed) 98.1%, 1.4%. E minus D is +0.7 points [0.2, 1.3]. On the 247 reworded practice rows E has 98.8% and D 89.5%. So the
+gated Adaptive Data rows do help once there are enough base rows; in round 1 (A against B) they did not.
+Against B: D +1.7 [0.8, 2.7], E +2.5 [1.5, 3.5] over B, both above zero.
+
+**Checks 2 changed at 06:32, before `dev3` was scored by anything.** Added after reading D's and E's `dev2` mistakes: a preservative is not
+counted in, the form is taken from the words on the label ("Dry 5yrup" is a suspension), one printed name missing and one unprinted name
+present are swapped, and a brand in another script is left to the model. On `dev2` and the reworded rows the checks now leave
+0 to 4 mistakes a model, but those rows have been read. Only `dev3` counts.
+
+**Batch size.** The platform takes 8 or "max" for this model, so the small-batch run (F) could not start.
