@@ -1,17 +1,20 @@
 # What goes wrong, why, and what fixes it
 
-## Where the first model (B) goes wrong
+## Where the models go wrong
 
-66 mistakes of the model alone on the 1,500 rows of `dev2`, and what is left after each version of the code checks.
+Mistakes on the 1,500 rows of `dev2` (814 prescription lines, 686 labels).
 
-| | Prescription lines (814) | Labels (686) | Safe |
-|---|---|---|---|
-| B alone | 45 | 21 | 95.6% |
-| B + checks 1 | 27 | 18 | 97.0% |
-| B + checks 2 | 0 | 8 | 99.5% (written after reading these rows, so not evidence; `dev3` is) |
+| | Lines, alone | Labels, alone | Safe, alone | Lines, checked | Labels, checked |
+|---|---|---|---|---|---|
+| B: 3,000 rows | 45 | 21 | 95.6% | 0 | 4 |
+| D: 16,000 new rows | 27 | 13 | 97.3% | 0 | 0 |
+| E: D plus 2,512 gated Adaptive Data rows | 17 | 12 | 98.1% | 0 | 1 |
+
+The checked columns use the final version of checks 2, written after reading mistakes on these rows, so they are not evidence. `dev3` is.
+A vote between E, D and B was tried and is no better than E (1,465 against 1,471 alone, 1,499 each when checked).
 
 On a prescription line the job is a rule ("one product left: answer; several: ask") and code applies a rule exactly. On a damaged
-label the job is reading, and there the rules alone fail 173 of 686 while the model fails 21.
+label the job is reading, and there the rules alone fail 173 of 686 while B fails 21 and E fails 12.
 
 ## The map
 
@@ -64,7 +67,7 @@ flowchart LR
 | Tool | Used | What for, or why not |
 |---|---|---|
 | `datasets.upload_file`, `get_status`, `wait_for_completion`, `download` | yes | Every set goes up raw, so our answers stay exact |
-| `datasets.adapt` (rephrase, translate) | yes | Round 1: whole prompts. Round 2: the prescription line alone |
+| `datasets.adapt` (rephrase, translate) | yes | Whole prompts: the gated rows took the model from 97.3% to 98.1% on `dev2`, and from 89.5% to 98.8% when the instruction is reworded. The prescription line alone: 308 of 5,785 rows passed the gate and most were questions, so none were trained on |
 | `datasets.adapt` (preference pairs) | trial, 1 credit | The platform writes both answers. 0 of 60 "chosen" answers were right or in our format |
 | `datasets.get_evaluation` | yes | Quality scores before and after, with our own gate beside them |
 | `datasets.adapt` (expand) | trial only | 100 similar rows in round 1. They have no known right answer, so code cannot check them and they are not trained on |

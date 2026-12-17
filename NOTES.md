@@ -432,3 +432,6 @@ present are swapped, and a brand in another script is left to the model. On `dev
 0 to 4 mistakes a model, but those rows have been read. Only `dev3` counts.
 
 **Batch size.** The platform takes 8 or "max" for this model, so the small-batch run (F) could not start.
+
+**Release rule from the owner (17 December).** If 99.95% safe accuracy is not reached by 17:00 IST, nothing is published or submitted until the owner
+has seen the measured numbers and said yes.
