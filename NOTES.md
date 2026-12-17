@@ -490,3 +490,20 @@ Measured by giving the code the right answer and counting what it spoils: lines 
 16,000 training labels, 8 of them a faulty source name. The model's own mistakes on `other_dev` are still to be read.
 
 **Platform limit.** Hosted chat calls are limited to about 35 a minute for the account (32 calls in 55 s, then 429), so the writers get 8 rows in one call.
+
+**Run L (167,331 rows: K's and 100,000 more), scored 10:13 IST.** Model alone: `dev3` 99.7% [99.4, 99.8] safe, 0.2% unsafe (K 99.5, 0.4; difference +0.1
+[-0.1, 0.4]); `dev2` 99.6%; reworded 100% of 247. Checks 3 on `dev3`: E, H, K and L each 3,000 of 3,000, B 99.7%, rules without a model 93.6%. The text of
+our own generator is now read without a mistake, so it can no longer tell two versions apart.
+
+**Text of other writers, model alone, `other_dev` (377 rows, read):** B 96.6%, E 96.8%, K 97.6%, L 96.0%. More rows of our own did not help here. The mistakes:
+a slipped letter in a brand is refused; "each gram contains ... 1%" is answered "per 1 g"; the salt is kept in the name ("clobetasol propionate").
+With checks 3, after reading these mistakes: B 99.7%, E 99.5%, K 99.7%, L 99.5%. Those four numbers are fitted to these rows and prove nothing; the rows
+for that are `other_test` and `wtestA` and `wtestB`, not read. Next run: L's rows and some thousand rows written by three other models from training products.
+
+**Checks 3, further changes, all made on training rows of other writers and on `other_dev`.** Words before the name are skipped when the model names a
+product that stands in the line ("Doc's slip says: Kelfer 500 Cap"). Misspelled form words are read ("tablt", "Injecton"). After the form only a number, a
+variant or a word of the product belongs to the name. An ingredient one or two letters from exactly one listed name takes that name. The unit comes
+from the print together with the strength (a fault before: "1000 mg" could become 1,000 g when the model answered in grams). Lines about batch, price or maker no longer
+decide the release ("MR P" was read as modified release). "Vial, 1 ml" is a pack size, not the volume of the strength.
+
+**Call limit, exact:** the response header says 25 calls per clock minute for the account. The writers now start 24.
