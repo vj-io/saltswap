@@ -118,3 +118,6 @@
 {"at": "2026-12-17T07:25:35+00:00", "event": "upload", "dataset_id": "3e3dbd13-91f4-47ca-9235-63e130bc2f58", "file": "/private/tmp/claude-501/s/172346476830/scratchpad/up_q/mix_q.upload.jsonl", "name": "saltswap-S_slow", "account": 2}
 {"at": "2026-12-17T07:25:41+00:00", "event": "ingested", "dataset_id": "3e3dbd13-91f4-47ca-9235-63e130bc2f58", "rows": 109655, "account": 2}
 {"at": "2026-12-17T07:25:44+00:00", "event": "launch", "kind": "autoscientist", "name": "S_slow", "run_id": "38c44725-1bc5-4fec-b724-268fce95893e", "dataset_id": "3e3dbd13-91f4-47ca-9235-63e130bc2f58", "general_rows": 0, "account": 2}
+{"at": "2026-12-17T07:39:22+00:00", "event": "finished", "kind": "autoscientist", "name": "Q_outside3", "run_id": "3d0ef924-182e-4851-9f7f-88d6a1588caf", "status": "succeeded", "best_win_rate": 0.377, "error": null}
+{"at": "2026-12-17T07:55:51+00:00", "event": "spend", "kind": "chat_completions", "model": "five writers and a judge", "credits_from_usage": 3.296, "out": "data/other/wtrainD0.jsonl (stopped by hand, rows kept)", "account": 2}
+{"at": "2026-12-17T07:55:51+00:00", "event": "spend", "kind": "chat_completions", "model": "four writers and a judge", "credits_from_usage": 0.795, "out": "data/other/wtrainE0.jsonl (stopped by hand, rows kept)"}

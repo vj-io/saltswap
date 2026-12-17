@@ -259,7 +259,7 @@ def printed_strength(chunk):
 
 
 _PACK_LINE = re.compile(r"\bm\.?\s?r\.?\s?p\b|\brs\b|₹|batch|\bb\.?\s?no?\b|\bq\.?\s?s\b|\bmfg|\bmfd|\bexp|manufactur|market|\bplot\b|\broad\b|\bcircle\b|\bfloor\b|\bphase\b|\bindustrial\b|"
-                        r"\bpvt\b|\bltd\b|\bstore\b|\bstorage\b|\blic\b", re.I)
+                        r"\bpvt\b|\bltd\b|\bla\s?bs\b|\bstore\b|\bstorage\b|\blic\b", re.I)
 
 
 def printed_forms(text):
@@ -298,11 +298,11 @@ def repair_label(out, names, table, text):
         return out
     words = re.sub(r"[^\W_]+", lambda m: _LABEL_WORDS.get(looks(m.group()), m.group()), re.sub(r"\s+", " ", text))
     words = re.sub(r"\bnot for (?:injection|oral)\b|\bpowder (?=for)|\bDr\b\.?(?=\s+[A-Z])", " ", words)  # "Dr. Lal" is not delayed release
-    product = "\n".join(x for x in re.split(r"[\n|]", text) if not _PACK_LINE.search(x))  # "MR P: Rs 145" and "Pr- abhat Road" are no release
+    product = "\n".join(x for x in re.split(r"[\n|]", re.sub(r"\bm\.?\s*r\.?\s*p\b", "MRP", text, flags=re.I)) if not _PACK_LINE.search(x))  # "MR P: Rs 145" and "Pr- abhat Road" are no release
     product = re.sub(r"[^\W_]+", lambda m: _LABEL_WORDS.get(looks(m.group()), m.group()), re.sub(r"\s+", " ", product))
     form, forms, release = detect_form(words), printed_forms(words), detect_release(re.sub(r"\bDr\b\.?(?=\s+[A-Z])", " ", product))
     form = out["form"] if form == "other" or out["form"] in forms else form  # several printed: the model chooses among them
-    opening = re.findall(r"\bea[a-z]{2}((?:(?!each)[^:]){0,60}?)c[o0]nta[il1]ns", fold_digits(text), re.I)
+    opening = re.findall(r"\bea[a-z]{2}((?:(?!each)[^:]){0,60}?)c\s?[o0]nta[il1]ns", fold_digits(text), re.I)
     per = out["per"]
     if opening:  # "Each 5 ml contains" has a volume, "Each ampoule contains" has none
         size = re.search(r"(?:(?<![a-z\d])([\dl|][\dOolIS]*(?:\.\d+)?)\s*|(?<![a-z]))(ml|m1|rnl|g)\b", opening[-1], re.I)
@@ -394,9 +394,14 @@ def plain_line(line, name, brands):
     return re.sub(r"\s+", " ", " ".join(said)).replace(" / ", "/").rstrip(" /+")
 
 
-def fits(prompt, line, cid, cand, out, brands):
-    """Does the line, read for this candidate (`plain_line`), give this candidate?"""
+_HOW = ["same", "short", "slip", None]  # the answers of `brand_fits`, best first
+
+
+def fits(prompt, line, cid, cand, out, brands, nearer=None):
+    """Does the line, read for this candidate (`plain_line`), give this candidate, with its brand written at least as well as `nearer`?"""
     plain = plain_line(line, cand["name"], brands)
+    if plain and nearer and _HOW.index(brand_fits(plain, cand["name"], brands, True)) > _HOW.index(nearer):
+        return False  # "dorp" may be short for Doripem, but "dorsenz-t" is Dorsenz-T letter for letter
     return bool(plain) and read_strictly(prompt, plain, {**out, "candidate_id": cid}, brands)["candidate_id"] == cid
 
 
@@ -418,7 +423,7 @@ def read_line(prompt, out, brands=None):
     for c in meant:
         plain = plain_line(line, c["name"], brands)
         if plain and agree(again := read_strictly(prompt, plain, out, brands)):
-            if out["decision"] == "resolved" and any(fits(prompt, line, k, d, out, brands) for k, d in cands.items() if k != out["candidate_id"]):
+            if out["decision"] == "resolved" and any(fits(prompt, line, k, d, out, brands, brand_fits(plain, c["name"], brands, True)) for k, d in cands.items() if k != out["candidate_id"]):
                 break  # the same reading gives another product as well: the model's word is not enough
             return again
     return make_output("refuse", "no_candidate_match", sig=out["sig"]) if unread and latin else read
@@ -448,8 +453,8 @@ def read_strictly(prompt, line, out, brands=None):
     families = {f["family"] for f in fits}
     if len(families) > 1:  # two different brands could be meant: the model's reading chooses between them
         fits = [f for f in fits if f["family"] in chosen]
-        if not fits:
-            return out
+        if not fits:  # an answer that fits neither brand does not stand
+            return out if out is None or out["decision"] != "resolved" else make_output("needs_clarification", "ambiguous_product", sig=sig)
     token = written(line, [f["name"] for f in fits], next((f["name"] for f in fits if out is not None and f["cid"] == out["candidate_id"]), None))
     p, f = _PREFIX.match(token), next(reversed([*_LINE_FORM.finditer(token)]), None)  # "Tab X Dusting Powder" is a powder
     hint = _FORM_OF[f.group(1)[:3].lower()] if f else _PREFIX_FORM[p.group(1).lower()] if p else None

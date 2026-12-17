@@ -13,7 +13,7 @@ import re
 import sys
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -118,6 +118,7 @@ def main():
     if a.judge in a.writers:
         sys.exit("a model cannot judge its own rows")
     kb, c, rng, spent = KB.load(a.kb), client(), random.Random(a.seed), [0.0]
+    took, failed = {}, {}  # seconds of each answered call and the errors, by model
     seen = {r["prompt"] for f in Path("data/seeds").glob("*.jsonl") for r in read_jsonl(f)}
     gen = Generator(kb, a.seed, spread=0.5 if a.part == "train" else 0.0)
     if a.whole:
@@ -139,13 +140,16 @@ def main():
             my_turn()
             if spent[0] >= a.max_credits:
                 return None
+            began = time.time()
             try:
                 r = c.chat.completions.create(model=model, messages=[{"role": "user", "content": text}], max_tokens=limit, temperature=0.8 if model != a.judge else 0).to_dict()
                 u = r["usage"]
+                took.setdefault(model, []).append(time.time() - began)
                 spent[0] += (u["prompt_tokens"] * PRICE[model][0] + u["completion_tokens"] * PRICE[model][1]) / 1e6
                 return (r["choices"][0]["message"]["content"] or "").split("</think>")[-1].strip().strip("`").strip()
             except Exception as e:  # provider errors leave the row out; they are counted in the report
                 error = e
+                failed[f"{model} {type(e).__name__}"] = failed.get(f"{model} {type(e).__name__}", 0) + 1
                 time.sleep(61 - time.time() % 60 if "429" in str(e) else 5)  # the count starts again at the full minute
         print("failed:", model, type(error).__name__, str(error)[:120], flush=True)
         return None
@@ -221,11 +225,12 @@ def main():
     jobs = [(r, a.writers[i // a.batch % len(a.writers)], random.Random(rng.random())) for i, r in enumerate(rows)]
     why, out, n = {}, [], 0
     with ThreadPoolExecutor(a.workers) as pool:
-        for reasons, good in pool.map(build, [jobs[i:i + a.batch] for i in range(0, len(jobs), a.batch)]):
+        for done in as_completed([pool.submit(build, jobs[i:i + a.batch]) for i in range(0, len(jobs), a.batch)]):  # a slow call holds nothing up
+            reasons, good = done.result()
             for w in reasons:
                 why[w] = why.get(w, 0) + 1
             out, n = out + good, n + len(reasons)
-            print(n, why, f"{spent[0]:.3f} credits", flush=True)
+            print(n, why, f"{spent[0]:.3f} credits", {m: f"{len(t)} x {sum(t) / len(t):.0f}s" for m, t in took.items()}, failed, flush=True)
             if a.whole:
                 write_jsonl(a.out + ".part.jsonl", out)
     tag = Path(a.out).name

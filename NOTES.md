@@ -561,3 +561,11 @@ first account's voucher may not cover this one, so up to 150 credits are counted
 
 **Averaging versions (`scripts/21_average.py`).** Runs with one base and one setting can be averaged into a single adapter. N and P averaged and cut back to rank 64 keep 99.9% of
 the mean change (lowest weight 98.8%), at the same file size. The averages of N, P, Q and S are candidates under the same rule as single runs.
+
+**Checks 5, 13:39 IST, before any version was scored on `wdev`.** Found by giving the code right and wrong answers on `wdev` and on the first rows of three new writers:
+(1) when two written brands fitted a line and the model named a product of neither, its answer stood; now the code asks back. (2) "La bs" (Labs) was read as LA, long acting. (3) "MR", line break, "P" was read as
+modified release. (4) "Eacb 1 ml c ontains" lost its volume. (5) a product whose name is written worse than the model's own choice no longer counts as a rival. Tests 42 and 43.
+Wrong answers passed, before and after: wtrainA 7 and 6 of 1,785, wtrainB 29 and 15 of 6,850, dev2 7 and 2 of 3,060, dev3 30 and 5 of 6,351, tune 22 and 10 of 8,110. Right answers spoiled: unchanged on every earlier set,
+9 to 5 on 1,124 rows of the new writers. Two of those five are wrong keys: the writer added "Tab" to a line that was meant to stay open.
+
+**`scripts/20_other_writers.py`** now saves a batch as soon as it is done. Before, one slow call held back all rows behind it, and stopping the script lost them.

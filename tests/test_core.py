@@ -550,3 +550,36 @@ def test_41_second_reading_of_a_line():
     assert read("Nudop 200mg Tap OD for 30 days", "C2")["candidate_id"] == "C2"
     assert read("Nudop 200mg Tap OD for 30 days", "C3")["candidate_id"] != "C3"
     assert read("21 दिन आराम करें", "C1")["reason"] == "not_a_medicine"
+
+
+def test_42_an_answer_that_fits_no_written_brand_and_a_maker_that_is_no_release():
+    from saltswap.checked import checked3, lookup_names, read_line
+    from saltswap.prompts import rx_prompt, strip_prompt
+    from saltswap.schema import make_output
+    cands = [("C1", {"name": "Telmigen 20 Tablet", "manufacturer": "M", "composition_text": "Telmisartan (20mg)"}),
+             ("C2", {"name": "Telmis H 40mg/12.5mg Tablet", "manufacturer": "M", "composition_text": "Telmisartan (40mg) + Hydrochlorothiazide (12.5mg)"}),
+             ("C3", {"name": "Teliss 40mg Tablet", "manufacturer": "M", "composition_text": "Telmisartan (40mg)"})]
+    say = lambda cid: make_output("resolved", candidate_id=cid, form="tablet", release="plain", salts=[{"name": "x", "strength": 1, "unit": "mg"}])
+    brands = {"telmigen", "telmis", "telmish", "teliss"}
+    assert read_line(rx_prompt("Telis 40mg tab BD 30 days", cands), say("C1"), brands)["reason"] == "ambiguous_product"
+    assert read_line(rx_prompt("Telis 40mg tab BD 30 days", cands), say("C3"), brands)["candidate_id"] == "C3"
+    label = strip_prompt("Stenbar 20 Ta blet\nStenhill La bs\nra beprazo le 20 mg ta blet")
+    out = make_output("resolved", form="tablet", release="plain", salts=[{"name": "rabeprazole", "strength": 20, "unit": "mg"}])
+    assert checked3(label, out, {"rabeprazole"}, lookup_names({"rabeprazole"}))["release"] == "plain"
+    label = strip_prompt("ATENOLOL 50 MG TABLET\nMR\nP: R\nS. 4")
+    out = make_output("resolved", form="tablet", release="plain", salts=[{"name": "atenolol", "strength": 50, "unit": "mg"}])
+    assert checked3(label, out, {"atenolol"}, lookup_names({"atenolol"}))["release"] == "plain"
+    label = strip_prompt("PROPOFOL INJECTION I P\nEacb 1 ml c ontains :\nPropofol ....... 10 mg")
+    out = make_output("resolved", form="injection", release="plain", per="1 ml", salts=[{"name": "propofol", "strength": 10, "unit": "mg"}])
+    assert checked3(label, out, {"propofol"}, lookup_names({"propofol"}))["per"] == "1 ml"
+
+
+def test_43_a_product_written_worse_is_no_rival():
+    from saltswap.checked import read_line
+    from saltswap.prompts import rx_prompt
+    from saltswap.schema import make_output
+    cands = [("C1", {"name": "Dorsenz-T Eye Drop", "manufacturer": "M", "composition_text": "Dorzolamide (2%) + Timolol (0.5%)"}),
+             ("C2", {"name": "Doripem 500mg Injection", "manufacturer": "M", "composition_text": "Doripenem (500mg)"})]
+    say = lambda cid: make_output("resolved", candidate_id=cid, form="drops", release="plain", salts=[{"name": "x", "strength": 1, "unit": "mg"}])
+    read = lambda cid: read_line(rx_prompt("dorsenz-t eye dorp OD for 3 days", cands), say(cid), {"dorsenzt", "dorsenz", "doripem"})
+    assert read("C1")["candidate_id"] == "C1" and read("C2")["candidate_id"] != "C2"
