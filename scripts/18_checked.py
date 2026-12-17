@@ -1,7 +1,10 @@
 """Apply the code checks to a prediction file. The result is a separate system and is always reported beside the model alone.
 
---pred rules uses the rules reader in place of a model, which shows what the checks do without one."""
+--pred rules uses the rules reader in place of a model, which shows what the checks do without one.
+The checks need only two name lists from the knowledge base. --names reads them from the file released with the data, so the
+checks run without building it; --write-names makes that file."""
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -15,14 +18,25 @@ from saltswap.schema import dumps  # noqa: E402
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--gold", required=True, help="the rows; only their prompts are read")
-    p.add_argument("--pred", required=True)
-    p.add_argument("--kb", required=True)
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--kb")
+    source.add_argument("--names", help="names.json from the data repository")
+    p.add_argument("--write-names", metavar="OUT", help="write the two name lists of --kb and exit")
+    p.add_argument("--gold", help="the rows; only their prompts are read")
+    p.add_argument("--pred")
     p.add_argument("--version", type=int, choices=[1, 3], default=3)
-    p.add_argument("--out", required=True)
+    p.add_argument("--out")
     a = p.parse_args()
-    kb = KB.load(a.kb)
-    names, brands = known_names(kb), known_brands(kb)
+    if a.names:
+        names, brands = (set(json.loads(Path(a.names).read_text(encoding="utf-8"))[k]) for k in ("names", "brands"))
+    else:
+        kb = KB.load(a.kb)
+        names, brands = known_names(kb), known_brands(kb)
+    if a.write_names:
+        Path(a.write_names).write_text(json.dumps({"names": sorted(names), "brands": sorted(brands)}), encoding="utf-8")
+        return print(len(names), "ingredient names,", len(brands), "brand names", a.write_names)
+    if not (a.gold and a.pred and a.out):
+        p.error("--gold, --pred and --out are needed")
     table, rows = lookup_names(names), list(read_jsonl(a.gold))
     said = None if a.pred == "rules" else {r["id"]: r["output"] for r in read_jsonl(a.pred)}
     out = []

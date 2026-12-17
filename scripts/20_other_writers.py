@@ -125,7 +125,7 @@ def main():
         rows = [r for r in gen.generate(a.rows * 2, "dev", exclude=seen) if r["meta"]["kind"] in ("resolved", "no_candidate_match")][:a.rows]
     generic = {"ja:" + g["drug_code"]: g for g in kb.generics}
 
-    c, gate, slot = c.with_options(max_retries=0), threading.Lock(), [time.time()]
+    c, gate, slot = c.with_options(max_retries=0, timeout=400), threading.Lock(), [time.time()]
 
     def my_turn():
         with gate:
