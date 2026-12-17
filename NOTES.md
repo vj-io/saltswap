@@ -555,3 +555,9 @@ from five writers, three of them new (`deepseek-v4.1-flash`, `qwen3.5-397b`, `gl
 **New practice set `wdev`: 863 outside rows,** 528 lines and 335 labels, test-side products, closed at 12:52 before any version was scored on it. Rows about products of the last test were removed
 (80 of 672 in a first count). With the right answer given, checks 4 spoiled 2 of its first 592 rows. These are the first honest rows for checks 4, so on outside text the code alone
 costs about 0.3 points.
+
+**Run S, 12:55 IST, second account:** Q's 109,655 rows at half the learning rate (0.0001) for four epochs instead of three. The API gives no quote for training; the list price is 150 credits a run and the
+first account's voucher may not cover this one, so up to 150 credits are counted for it.
+
+**Averaging versions (`scripts/21_average.py`).** Runs with one base and one setting can be averaged into a single adapter. N and P averaged and cut back to rank 64 keep 99.9% of
+the mean change (lowest weight 98.8%), at the same file size. The averages of N, P, Q and S are candidates under the same rule as single runs.

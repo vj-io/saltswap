@@ -6,6 +6,8 @@ torch
 transformers
 peft
 accelerate
+safetensors
+numpy
 huggingface_hub
 kaggle
 # Demo
