@@ -598,3 +598,14 @@ Practice, 2,987 rows, wrong alone and with checks: N 21 and 2; P 24 and 3; Q 23 
 
 **Key fault found at 15:50 IST, not repaired.** Ten of 240,814 brands are named "... Soft Gel Capsule" and the base reads them as a gel. The model and the checks say capsule, which is right, and the key counts it wrong (1 of 863 `wdev` rows).
 A repair means a new version of the rules, the base and every set, so the fault stays and is named in the dataset card.
+
+**The release is run N, fixed 17:07 IST, before any of its answers on a locked test exist.** By the written rule (fewest wrong rows with the checks on 2,987 practice rows): N 2; P, Q, average of N, Q and S, average of Q, R and S: 3 each;
+S 4; R 7; T has 3 on the 1,487 rows it ran. Model alone: N 21 wrong, the others 22 to 25. The versions are within chance of each other; more rows after N did not help.
+The predictions on the locked rows are made now. They are not scored before the checks are frozen.
+
+**Checks 7, 16:52 IST.** N answered 2,500 outside rows that it never saw (from `wtrainD` and `wtrainE`, written after its training). This was the first honest test of checks 6 on outside text: alone 98.52% (37 wrong, 30 unsafe),
+with checks 99.08% (23 wrong, 12 unsafe). Reading the 23: about 12 had a general cause in the code, the others are doubtful keys or true model mistakes. New rules, tests 47 and 48: (1) an ingredient that the label does not print, beside
+one listed ingredient that it nearly prints, becomes that one; before, this was done only for names on no list ("VARFENICLINE" had been answered as warfarin). (2) An answer of which no ingredient is printed is refused. (3) Benzalkonium chloride up to 0.02%
+in drops is a preservative. (4) A strength printed beside the name is kept when the label also prints it per 100 ml. (5) Lines: "Soft Gel Cap", "ED gtts", "Take ...", a longer product name when only it has the written form, and asking back
+is accepted when several brands fit with a slip. The same 2,500 rows afterwards: 10 wrong, 6 unsafe; that figure is no longer honest. Right labels spoiled: train4_gated 30, train3_gated 11, as before.
+A second set of 3,348 such rows is being answered, to measure checks 7 honestly.
