@@ -378,3 +378,9 @@ public lists is never tested. No change to the gate, match key or scorer.
 The clean-label check was tightened on training rows before any dev2 score: the opening line must be undamaged, no other
 listed ingredient may stand in the composition, and the volume must come from the opening line. On the training labels it
 reads 3,731 rows and gets 3 wrong (seeds_train 1 of 571, train2 2 of 3,160); the other half of the labels stay with the model.
+
+**Amendment to the rule, 17 December, 05:45 IST, before any model score on `dev2` was seen.** The person raised the target to
+99.95%. A test of 1,500 rows cannot show that (one mistake is 99.93%), so the second test set will hold 6,000 rows, same part,
+same mix, same seed 4007. The rules and the chosen system (model alone and model + checks) are scored on all 6,000; B and the
+base model with examples on its first 1,500, because of GPU time, and compared with the others on those same rows. Points 1
+to 3, 5 and 6 stand. The target is an aim, not a condition: the number is reported as it comes out.

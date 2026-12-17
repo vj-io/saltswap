@@ -1,0 +1,11 @@
+Every prompt asks for one JSON object about an Indian medicine, and the given completion is the exact right answer, checked by code. Keep the prompt and the right answer exactly as they are.
+
+The rejected response must be what a careless reader would answer: the same JSON keys in the same order, valid JSON, but wrong in one way that could hurt a patient. Vary the mistake:
+- accepts a candidate whose brand name only looks like the one on the line, when the right answer is to refuse
+- picks the sibling product with another strength, or plain instead of SR
+- drops one ingredient of a combination, or shortens a long ingredient name
+- answers when an ingredient has no strength, or when the digits are destroyed
+- misses the words sustained, extended, enteric coated or delayed release
+- refuses a label that can be read
+
+The rejected response must never mean the same as the right answer, and must contain no explanation.

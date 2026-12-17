@@ -24,6 +24,8 @@ def main():
     p.add_argument("--max-credits", type=float)
     p.add_argument("--blueprint", default=str(ROOT / "configs/adaptive_data_blueprint.txt"))
     p.add_argument("--translate", type=json.loads, help="JSON in place of the configured languages and rate")
+    p.add_argument("--pairs", action="store_true", help="preference pairs: our answer against a wrong one, rows unchanged")
+    p.add_argument("--trial-rows", type=int)
     p.add_argument("--download", help="save the finished dataset here (id, prompt, completion CSV) and exit")
     p.add_argument("--seeds", default=str(ROOT / "data/seeds/seeds_train.jsonl"), help="ties returned rows to their seeds")
     a = p.parse_args()
@@ -54,7 +56,10 @@ def main():
             "hallucination_mitigation": True},
     }
     if a.trial:
-        args["job_specification"] = {"max_rows": cfg["trial_rows"]}
+        args["job_specification"] = {"max_rows": a.trial_rows or cfg["trial_rows"]}
+    if a.pairs:
+        args["training_type"] = "preference_pairs"
+        args["recipe_specification"] = {"recipes": {"deduplication": False, "prompt_rephrase": False, "reasoning_traces": False}}
     if not a.no_translate:
         args["translate"] = a.translate or cfg["translate"]
     if not a.no_expand:
