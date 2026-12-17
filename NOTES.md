@@ -625,3 +625,18 @@ the read outside rows now have 27 and 13 wrong.
 
 **Wording of the test sets corrected.** In `test2` every product is held out of training (no shared product id, no shared prompt). The composition is new as well in 2,342 of the 6,000 rows, in the other rows another brand of it is in training. The seed and size of `test2` were
 fixed at 05:43; the file was locked at 11:23, eight minutes after run N was launched and before any system answered it. Public texts now say this.
+
+## Final test, scored once, 17 December 2026, 18:15 IST
+
+Run N, checks 8 (`saltswap/checked.py` SHA-256 `0c13dabf9c20c9c8...`), greedy decoding, batch 8. Safe accuracy | confident wrong answers, percent with Wilson 95% intervals.
+
+| Rows | Model alone | Model + checks | Rules | Rules + checks |
+|---|---|---|---|---|
+| `test2`, 6,000 generated rows, held-out products | 99.35 [99.11, 99.52] / 0.23 | 99.88 [99.76, 99.94] / 0.05 | 87.35 / 5.45 | 93.78 / 0.50 |
+| 2,327 rows that other models wrote | 98.45 [97.87, 98.88] / 1.12 | 98.75 [98.22, 99.13] / 0.77 | 59.56 / 2.32 | 68.80 / 0.86 |
+| first test, 600 rows (seen once before by run B) | 99.5 / 0.0 | 100.0 [99.4, 100.0] / 0.0 | 86.3 / 6.5 | 94.3 / 1.0 |
+
+On the first 1,500 rows of `test2`: base model with examples 73.33 / 8.87, first version (run B) 95.40 / 3.33, run N alone 99.20 / 0.27. On 1,763 outside rows: base 81.85 / 8.56, run B 95.18 / 4.08, run N alone 98.92 / 0.74.
+
+**The target of 99.95% is missed on both kinds of text**: 7 wrong of 6,000 on our own generator's text, 29 of 2,327 on text of other models. The practice rows (99.93%) and the re-read outside rows had looked better than the locked ones.
+No row of these sets is read to change the system, and nothing is scored on them again. The person asked to decide before anything is published.
