@@ -444,3 +444,8 @@ def test_35_rule_r6_in_code():
     assert ask("Zimac 500 BD", "Zimac 250mg Tablet", "Azee 500 Tablet") == "no_candidate_match"
     assert ask("Sulpidon OD 400mg BD", "Sulpidon OD 300mg Tablet", "Sulpidon OD 400mg Tablet") == "C2"
     assert ask("Drops Trac Eye HS", "Trancodol LA Injection") == "no_candidate_match"
+
+
+def test_36_damage_is_for_training_labels(kb):
+    noise = lambda **k: Counter(r["meta"]["noise"] for r in Generator(kb, 5, **k).generate(120, "train", 1.0))
+    assert noise(damage=True)["medium"] > noise()["medium"]

@@ -48,5 +48,27 @@
     "ingredient_names": 591,
     "prompts_avoided": 54400,
     "sha256": "321ee0046b0e933a0db2278e2bf88323e69b8ff0d96e712714bf9dd04bf9b405"
+  },
+  "dev3": {
+    "part": "dev",
+    "rows": 3000,
+    "seed": 3011,
+    "spread": 0.0,
+    "generator": "1.4.1",
+    "ingredient_names": 494,
+    "prompts_avoided": 58400,
+    "sha256": "3c9171e4253fc115063c0a88a75860b39aea938fa2b73334580279df6b1f6294"
+  },
+  "train5": {
+    "part": "train",
+    "rows": 16000,
+    "seed": 29,
+    "spread": 0.5,
+    "damage": true,
+    "strip_share": 1.0,
+    "generator": "1.5.0",
+    "ingredient_names": 1413,
+    "prompts_avoided": 61400,
+    "sha256": "31537267659a3117dad1760fee849eec743fbd1a4092b3ac5670af92dab202f1"
   }
 }

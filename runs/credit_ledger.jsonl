@@ -54,3 +54,4 @@
 {"at": "2026-12-17T00:18:28+00:00", "event": "finished", "kind": "adaptive_data", "dataset_id": "56ca3894-8553-476a-b56b-8935328701d1", "status": "succeeded", "rows": 13000}
 {"at": "2026-12-17T00:26:32+00:00", "event": "upload", "dataset_id": "8a7a1b21-b170-4bad-b313-753f47cd0afd", "file": "data/adapted/mix_size.upload.jsonl", "name": "saltswap-H_size"}
 {"at": "2026-12-17T00:26:38+00:00", "event": "ingested", "dataset_id": "8a7a1b21-b170-4bad-b313-753f47cd0afd", "rows": 49000}
+{"at": "2026-12-17T00:41:58+00:00", "event": "finished", "kind": "adaptive_data", "dataset_id": "2202b4c7-cedd-4e8b-88e6-93da90708ceb", "status": "succeeded", "rows": 4000}

@@ -13,7 +13,7 @@ from .prompts import rx_prompt, strip_prompt
 from .retrieve import letters
 from .schema import dumps, make_output, output_key
 
-GENERATOR_VERSION = "1.4.1"
+GENERATOR_VERSION = "1.5.0"
 SPLIT_SALT = "saltswap-v1"
 SMUDGE = "#~▒?"
 
@@ -178,10 +178,12 @@ def _usable(b):
 class Generator:
     """`spread` is for training rows only: that share of products is drawn evenly over ingredient
     names and over form and release, and that share of candidate lists holds the closest
-    look-alikes. At 0 the rows are the ones generator 1.2.1 writes."""
+    look-alikes. `damage` is for training rows only too: most labels are damaged. With both off the
+    rows are the ones generator 1.4.1 writes."""
 
-    def __init__(self, kb, seed=7, split_salt=SPLIT_SALT, spread=0.0):
+    def __init__(self, kb, seed=7, split_salt=SPLIT_SALT, spread=0.0, damage=False):
         self.kb, self.rng, self.count, self.spread = kb, random.Random(f"saltswap|{seed}"), 0, spread
+        self.noise_mix = {"none": 10, "light": 40, "medium": 50} if damage else {"none": 30, "light": 45, "medium": 25}
         self.brands = {"train": [], "test": []}
         self.generics = {"train": [], "test": []}
         self.slice_of = {}
@@ -376,7 +378,7 @@ class Generator:
         if kind == "unreadable":
             text, noise = self._smudge(text), "smudged"
         if kind == "resolved":
-            noise = self._pick({"none": 30, "light": 45, "medium": 25})
+            noise = self._pick(self.noise_mix)
             text = self._noise(text, noise)
             out = make_output("resolved", salts=[s for _, _, s in ingr], form=p["form"],
                               release=p["release"], per=p["per"])

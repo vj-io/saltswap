@@ -412,3 +412,11 @@ or in our format; the first one says 5 mg for a 10 mg label. Alignment training 
 
 **Reworded instructions.** The label gate compares the label text, the line, the numbers and the candidates. A reworded instruction changes
 none of them, so the gate cannot refuse one by construction (0 of 5,299 refused). That is not evidence that the wordings are good.
+
+**Prescription lines through Adaptive Data (56 credits).** 4,000 lines, reworded and partly in Hindi, with a blueprint that asks for another
+prescriber's way of writing the same line. The platform mostly wrote questions instead ("Please clarify the meaning of ..."). The gate, which
+keeps a line only if the rules reader finds the same product, frequency and days, kept 308 of 5,785, and most of those are
+questions too. Not trained on.
+
+**Generator 1.5.0.** `damage` (training rows only): 90% of readable labels are damaged instead of 70%. `train5` is 16,000 such labels. `dev3`
+rebuilt with it is identical.
