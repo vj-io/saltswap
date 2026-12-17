@@ -471,3 +471,7 @@ keeps it when the question is worded another way (with them 98.8 and 99.2, witho
 mistakes on `dev2`, which has been read. `dev3` is being run.
 
 **Run L** (launched 08:21): K's rows and 100,000 more. A run at rank 128 was refused: the platform's limit is 64.
+
+**H and K on `dev3` (09:21 IST), each scored once, checks unchanged since 07:15.** Model alone: H 99.4% [99.1, 99.6] safe, 0.4% unsafe; K 99.5%
+[99.2, 99.7], 0.4%. K minus E +1.0 points [0.7, 1.5]; K minus H +0.1 [-0.1, 0.4], not separated. With checks 2, E, H and K each get 3,000 of 3,000.
+So three different models reach the same result with the same code: the checks carry the last half point. The mistakes on `dev3` were not read.
