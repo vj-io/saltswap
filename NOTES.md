@@ -520,6 +520,6 @@ decide the release ("MR P" was read as modified release). "Vial, 1 ml" is a pack
 9 labels. After: 7 and 2, and of those most have a faulty key (the writer changed the brand into another listed one). New: Hindi words before and after the name
 ("bhaiya ki dawa:", "raat ko"), more spellings of forms ("Pdr", "Injeczion"), a batch code is no release, "in 2 ml" is a volume.
 
-**Rule for choosing the model, written 11:30 IST before any score of N exists.** Candidates K, L, N and later runs. First: fewest wrong rows with checks 3 over `dev2`,
+**Rule for choosing the model, written 11:22 IST before any score of N exists.** Candidates K, L, N and later runs. First: fewest wrong rows with checks 3 over `dev2`,
 `reworded` and `other_dev` together. Tie: highest safe accuracy of the model alone over the same rows. Tie: fewer unsafe. Then the chosen system is scored once on
 `test2` (6,000 rows), once on `other_test` and once on `wtestA` with `wtestB`. Nothing is changed after that. Target for both kinds of text: 99.95%.
