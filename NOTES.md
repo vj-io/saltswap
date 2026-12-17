@@ -657,3 +657,21 @@ left out, the last word of a name dropped) and given to the checks as the model'
 Still open: a wrong release type passes in 93% of cases (N made that mistake once in 9,135 practice rows).
 `dev4`, 3,000 rows N had not seen: alone 17 wrong, 6 unsafe; checks 8 2 wrong, 1 unsafe; checks 9 0 (two of its rules come from those 2 rows, so this 0 is not honest). All practice rows that N answered, 11,835: wrong 44 with checks 8, 41 with
 checks 9. Right answers spoiled on 20,000 fresh practice rows: 3 and 3. The rule above is met, so checks 9 are the release. The new outside rows are one file, `outside3`, 2,308 rows (86 left out: their text is also in another set), SHA-256 `e652dbbd05cd...`.
+
+### 2026-12-17, second final test (scored once, 22:25 IST)
+
+`test3` (6,000 rows) and `outside3` (2,308 rows), both locked before the checks were frozen in commit 742295e; the answers were downloaded after that commit. No prompt of either is in training or in the first final test.
+
+| | safe % | unsafe % | wrong |
+|---|---|---|---|
+| test3, model + checks 9 (release) | 99.92 [99.81, 99.96] | 0.02 | 5 |
+| test3, model + checks 8 | 99.92 [99.81, 99.96] | 0.02 | 5 |
+| test3, model alone | 99.37 [99.13, 99.54] | 0.28 | 38 |
+| test3, rules + checks / rules | 96.15 / 87.08 | 0.47 / 5.33 | 231 / 775 |
+| outside3, model + checks 9 (release) | 99.18 [98.72, 99.47] | 0.48 | 19 |
+| outside3, model + checks 8 | 99.22 [98.77, 99.51] | 0.43 | 18 |
+| outside3, model alone | 98.79 [98.25, 99.16] | 0.95 | 28 |
+| outside3, rules + checks / rules | 68.11 / 57.97 | 0.91 / 3.03 | 736 / 970 |
+
+**Checks 9 do not beat checks 8 on unseen rows.** They stay the release because the rule written before the test said so; going back now would be choosing on the test. The gain they do have is against damage that N almost never makes (see the spoiled-answer figures above), and for the
+rules without a model (93.8% before, 96.2% now, on different rows). The asked target of 99.95% is not reached: 99.92% on our own kind of text, 99.18% on text of other writers. No wrong row was read.
