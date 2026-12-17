@@ -70,5 +70,17 @@
     "ingredient_names": 1413,
     "prompts_avoided": 61400,
     "sha256": "31537267659a3117dad1760fee849eec743fbd1a4092b3ac5670af92dab202f1"
+  },
+  "train6": {
+    "part": "train",
+    "rows": 100000,
+    "seed": 31,
+    "spread": 0.5,
+    "damage": false,
+    "strip_share": 0.45,
+    "generator": "1.5.1",
+    "ingredient_names": 1476,
+    "prompts_avoided": 77400,
+    "sha256": "facd7b3320a05ddd078323586827733055e905ca24f73721254283f401173ca9"
   }
 }

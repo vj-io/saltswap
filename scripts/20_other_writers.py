@@ -9,6 +9,7 @@ import json
 import random
 import re
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -86,7 +87,7 @@ def main():
             r["meta"]["kind"] == "no_candidate_match"][:a.rows]
 
     def say(model, text, limit=4000):
-        for _ in range(3):
+        for attempt in range(6):
             if spent[0] >= a.max_credits:
                 return None
             try:
@@ -96,6 +97,7 @@ def main():
                 return (r["choices"][0]["message"]["content"] or "").split("</think>")[-1].strip().strip("`").strip()
             except Exception as e:  # provider errors leave the row out; they are counted in the report
                 error = e
+                time.sleep(5 * 2 ** attempt)
         print("failed:", model, type(error).__name__, str(error)[:120], flush=True)
         return None
 
@@ -126,11 +128,11 @@ def main():
 
     jobs = [(r, WRITERS[i % 3], random.Random(rng.random())) for i, r in enumerate(rows)]
     why, out = {}, []
-    with ThreadPoolExecutor(120) as pool:
+    with ThreadPoolExecutor(24) as pool:
         for n, (w, r) in enumerate(pool.map(build, jobs), 1):
             why[w] = why.get(w, 0) + 1
             out += [r] if r else []
-            if n % 100 == 0:
+            if n % 50 == 0:
                 print(n, why, f"{spent[0]:.3f} credits", flush=True)
     for half, part in ((0, "_dev"), (1, "_test")):
         write_jsonl(a.out + part + ".jsonl", [{**r, "id": "other-" + r["id"]} for r in out[half::2]])

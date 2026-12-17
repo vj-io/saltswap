@@ -77,3 +77,7 @@
 {"at": "2026-12-17T02:14:04+00:00", "event": "spend", "kind": "chat_completions", "credits_from_usage": 0.0189, "out": "/private/tmp/claude-501/s/172346476830/scratchpad/ow/trial", "rows": 21}
 {"at": "2026-12-17T02:15:33+00:00", "event": "spend", "kind": "chat_completions", "model": "qwen3.5-397b", "credits_from_usage": 4.9893, "out": "runs/hosted_397b/dev2.jsonl", "rows": 498}
 {"at": "2026-12-17T02:24:58+00:00", "event": "spend", "kind": "chat_completions", "model": "qwen3.5-397b", "credits_from_usage": 0.0358, "out": "runs/hosted_397b/dev2.jsonl", "rows": 500}
+{"at": "2026-12-17T02:34:38+00:00", "event": "spend", "kind": "chat_completions", "credits_from_usage_at_least": 0.194, "note": "first try of 20_other_writers.py, stopped because of rate limits; nothing was kept"}
+{"at": "2026-12-17T02:51:29+00:00", "event": "upload", "dataset_id": "77bfb8b6-9ab1-4890-a3e1-17e02ad306bb", "file": "data/adapted/mix_l.upload.jsonl", "name": "saltswap-L_170k"}
+{"at": "2026-12-17T02:51:35+00:00", "event": "ingested", "dataset_id": "77bfb8b6-9ab1-4890-a3e1-17e02ad306bb", "rows": 167331}
+{"at": "2026-12-17T02:51:50+00:00", "event": "launch", "kind": "autoscientist", "name": "L_170k", "run_id": "19b20cc9-057c-4e00-bc9f-c64276babde5", "dataset_id": "77bfb8b6-9ab1-4890-a3e1-17e02ad306bb", "general_rows": 0}

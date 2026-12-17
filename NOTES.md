@@ -463,3 +463,11 @@ here comes from one generator. Next: rows written by other models from held-out 
 first 500 rows of `dev2`: 94.2% [91.8, 95.9] safe, 2.8% unsafe. E on the same rows: 97.6%, 1.4%. E minus it +3.4 points [1.2, 5.6]; unsafe -1.4
 [-3.2, 0.2], not separated. With checks 2 it gets 99.8%, so the checks work with any capable reader. B is level with it (+0.6 [-1.6, 3.0]).
 Two of the 500 calls failed at the provider (rate limit, timeout) and were asked again.
+
+**Runs H and K on practice rows (08:15 IST), model alone.** H (49,000 rows of ours, D's recipe, only the number of rows changed): 99.2% on `dev2`, 94.7% on
+the reworded rows. K (67,438 rows: E's rows, the 33,000 rows H added, 16,000 damaged labels, less 74 with a faulty source name): 99.3% and
+99.2%. So the number of rows is what moves the score (3,000: 95.6, 16,000: 97.3, 49,000: 99.2), and the gated Adaptive Data rows are what
+keeps it when the question is worded another way (with them 98.8 and 99.2, without 89.5 and 94.7). With checks 2 both have 0
+mistakes on `dev2`, which has been read. `dev3` is being run.
+
+**Run L** (launched 08:21): K's rows and 100,000 more. A run at rank 128 was refused: the platform's limit is 64.
