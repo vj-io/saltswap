@@ -1,0 +1,1 @@
+FAIL: adapter names base 'togethercomputer/Qwen3.5-4B', not 'Qwen/Qwen3.5-4B'; rerun with --fix

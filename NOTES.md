@@ -537,3 +537,10 @@ A first form of the second reading cost two wrong answers on `dev3`; it was narr
 **A quiet loss of long calls.** The SDK drops a call after 60 seconds. Calls for 12 to 16 rows often take longer, so most were lost without an error. With 400 seconds they arrive.
 
 **Run P, 12:09 IST:** 104,103 rows: N's kinds with all finished gated rows of the two passes (12,847 and 11,760) and 6,125 outside rows, each twice. Settings of K.
+
+**Run N on the practice sets (12:28 IST).** Model alone: `other_dev` 99.5% with no unsafe answer (K 97.6, L 96.0), `dev2` 99.5 (K 99.3, L 99.6), `reworded` 100.
+3,800 rows of other writers did what 100,000 more rows of our own could not. With checks 4 over the three sets: K 1 wrong row, N 1, L 2, so the tie-break decides, and N is
+ahead of K there (99.6 against 99.0 over the same 2,124 rows). `other_dev` is too small to tell the next runs apart, so a new practice set of outside text is being written (`wdev`, seed 5307,
+products kept out of training; rows about products of the last test are removed). It joins the rule's list of practice sets before any run is scored on it.
+
+**Run Q, 12:31 IST:** P's kinds with all 8,904 outside rows, each twice: 109,655 rows. Settings of K.
