@@ -595,3 +595,6 @@ had already run on these rows. Both rows of a shared id are left out of their ou
 "Composition:" or "Active ingredient:", one known name, one strength and one form (tablet or capsule), the label is read as printed. Control: "unreadable" was given as the model's answer to all 17,207 labels of the training and practice sets;
 the code answered 4,605 of them and 4,599 answers match the key (5 of the 6 others were already possible through the clean-label rule).
 Practice, 2,987 rows, wrong alone and with checks: N 21 and 2; P 24 and 3; Q 23 and 3; average of N, P and Q 23 and 3; K 43 and 4. These rows shaped the checks, so the final figure must come from the locked sets.
+
+**Key fault found at 15:50 IST, not repaired.** Ten of 240,814 brands are named "... Soft Gel Capsule" and the base reads them as a gel. The model and the checks say capsule, which is right, and the key counts it wrong (1 of 863 `wdev` rows).
+A repair means a new version of the rules, the base and every set, so the fault stays and is named in the dataset card.
