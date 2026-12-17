@@ -618,7 +618,7 @@ A second set of 3,348 such rows is being answered, to measure checks 7 honestly.
 ingredient whose name holds a listed name is never dropped as a title; "AMPOULE" is an injection; one product name listed twice is asked back; "Softgel" inside a name; "5 दिन" is a number of days; the model's question stands when the line's form
 fits none of several products. Practice rows as before: N 2 wrong of 2,987, right answers spoiled unchanged. The same 3,348 rows afterwards: 26 wrong, 15 unsafe (no longer honest). No more changes to the checks after this line.
 
-**Checks 8 opened once more and frozen again, 17:43 IST; still no answer of N on a locked test had been downloaded or read.** A review of the frozen state found two things. (1) Feeding "unreadable" to the code for 16,753 labels with a known answer: the wider reading of
+**Checks 8 opened once more and frozen again, 17:41 IST; still no answer of N on a locked test had been downloaded or read.** A review of the frozen state found two things. (1) Feeding "unreadable" to the code for 16,753 labels with a known answer: the wider reading of
 plainly stated labels in checks 7 answered 5,797 of them, 87 not like the key, mostly cut labels where an ingredient is missing. The strict reading of checks 6 is back: 4,662 answered, 19 not like the key. (2) "Syra Softgel Capsule" counted as short
 for "Syrapol D"; wrong answers fed and passed on `wtrainB` went from 15 to 21, now 15 again. Correction to the text above: a second label in the same text can still win over the right ingredients (one row). Practice rows unchanged (N 2 of 2,987);
 the read outside rows now have 27 and 13 wrong.
