@@ -87,3 +87,5 @@
 {"at": "2026-12-17T04:07:12+00:00", "event": "spend", "kind": "chat_completions", "credits_from_usage": 0.013, "out": "data/other/try", "rows": 59}
 {"at": "2026-12-17T04:21:31+00:00", "event": "spend", "kind": "chat_completions", "credits_from_usage": 0.131, "out": "data/other/wtrain (stopped, 358 rows kept)", "rows": 358}
 {"at": "2026-12-17T04:21:31+00:00", "event": "spend", "kind": "chat_completions", "credits_from_usage": 0.058, "out": "data/other/wtest (stopped, nothing kept)", "rows": 0}
+{"at": "2026-12-17T04:40:56+00:00", "event": "spend", "kind": "chat_completions", "credits_from_usage": 0.26, "out": "data/other/wtrainA (stopped to fix pacing)", "rows": 0}
+{"at": "2026-12-17T04:40:56+00:00", "event": "spend", "kind": "chat_completions", "credits_from_usage": 0.2, "out": "data/other/wtestA (stopped to fix pacing; last printed 0.131, rounded up)", "rows": 0}

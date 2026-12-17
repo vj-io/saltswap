@@ -109,7 +109,7 @@ def main():
     p.add_argument("--judge", choices=PRICE, default="deepseek-v4.1-flash-1017")
     p.add_argument("--workers", type=int, default=24)
     p.add_argument("--batch", type=int, default=8, help="rows in one call; the platform limits calls, not tokens")
-    p.add_argument("--per-minute", type=float, default=30, help="calls started a minute; the account's limit is about 35 and refused calls count")
+    p.add_argument("--per-minute", type=float, default=24, help="calls started a minute; the account's limit is 25 per clock minute, all models together")
     p.add_argument("--out", required=True, help="prefix; writes _dev.jsonl and _test.jsonl, or with --whole .jsonl; and _report.json")
     a = p.parse_args()
     if Path(a.out + "_test.jsonl").exists() or Path(a.out + ".jsonl").exists():
@@ -145,7 +145,7 @@ def main():
                 return (r["choices"][0]["message"]["content"] or "").split("</think>")[-1].strip().strip("`").strip()
             except Exception as e:  # provider errors leave the row out; they are counted in the report
                 error = e
-                time.sleep(5)
+                time.sleep(61 - time.time() % 60 if "429" in str(e) else 5)  # the count starts again at the full minute
         print("failed:", model, type(error).__name__, str(error)[:120], flush=True)
         return None
 
