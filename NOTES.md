@@ -650,3 +650,10 @@ checks. All versions make the same mistakes, so neither another training run nor
 models, locked). Checks 9 replace checks 8 only if they leave fewer wrong rows on `dev4` and the older practice rows together, spoil no more right answers on 20,000 fresh practice rows (checks 8: 3), and are committed
 before the answers on the locked rows are downloaded. If that is not done by 22:20 IST, the release stays at checks 8. Then `test3`, `wtestD` and `wtestE` are scored once. Both final tests are reported, the first one with checks 8.
 No wrong row of `test2` or of the first outside test is read.
+
+**Checks 9, frozen 22:09 IST, SHA-256 `b3d0e1d38ae83c58...`, before any answer on `test3` or the new outside rows is downloaded.** How the faults were found: right answers of fresh practice rows were spoiled in fixed ways (a strength times ten, an ingredient
+left out, the last word of a name dropped) and given to the checks as the model's. Checks 8 let 23% of wrong strengths, 21% of missing ingredients and 31% of shortened names through, because a composition with one ingredient a line was never split. Checks 9
+(test 50): 0.1%, 0.6% and 2%. A whole label that the model refuses is now answered in 91% of cases (checks 8: 58%). An ingredient printed without a strength makes the answer "composition incomplete". A brand of two short words ("RO ON") counts as Latin.
+Still open: a wrong release type passes in 93% of cases (N made that mistake once in 9,135 practice rows).
+`dev4`, 3,000 rows N had not seen: alone 17 wrong, 6 unsafe; checks 8 2 wrong, 1 unsafe; checks 9 0 (two of its rules come from those 2 rows, so this 0 is not honest). All practice rows that N answered, 11,835: wrong 44 with checks 8, 41 with
+checks 9. Right answers spoiled on 20,000 fresh practice rows: 3 and 3. The rule above is met, so checks 9 are the release. The new outside rows are one file, `outside3`, 2,308 rows (86 left out: their text is also in another set), SHA-256 `e652dbbd05cd...`.

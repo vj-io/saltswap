@@ -11,6 +11,9 @@ Version 3 (`checked3`) adds two. Version 2 was the same idea with a narrower rea
 Version 4 reads a line a second time when the rules and the model disagree, using only the words next to the model's product
 ("Easkof-LA Syrp OD"). That product stands only when no other candidate fits the line in the same way. A line with no Latin letters
 never resolves.
+
+Version 9 reads a composition with one ingredient a line, not only one split at commas, so that names and strengths are held against such labels too.
+A label that states every ingredient with its strength is answered even when the model refuses it, and one that prints an ingredient without a strength is refused.
 """
 import re
 
@@ -20,7 +23,7 @@ from .normalize import _FORMS, canon_number, canon_unit, detect_form, detect_per
 from .prompts import parse_candidates, rx_line, strip_text, task_of
 from .schema import extract_json, make_output, validate
 from .retrieve import letters
-from .seeds import _NOT_A_NAME, HINT_FORMS, VARIANTS, is_subsequence, name_numbers, name_variants, pin
+from .seeds import _NOT_A_NAME, HINT_FORMS, SMUDGE, VARIANTS, is_subsequence, name_numbers, name_variants, pin
 
 LIQUID = {"syrup", "suspension", "drops"}
 OPENING = set("""film coated uncoated enteric gastro resistant sustained extended prolonged controlled modified delayed release
@@ -235,14 +238,28 @@ def nearest_name(name, table):
     return near.pop() if len(near) == 1 else name
 
 
+_LINE_END = re.compile(r"((?:[\dOolIS|BZ]\s?(?:mcg|rncg|[µμ]g|micrograms?|mg|rng|mq|m9|gms?|g|[il]\.?u\.?)|%(?:\s?w/?[wv])?)\.?)[ \t]*\n(?!\s*(?:w/|\())", re.I)  # one ingredient a line; "0.1%" and "w/w (as preservative)" stay together
+
+
+_IN_WORD = [(re.compile(r"(?<=[A-Za-z])1(?=[a-z])"), "l"), (re.compile(r"(?<=[A-Za-z])0(?=[a-z])|(?<![\w.])0(?!rng|rncg|mcg|gms)(?=[a-z]{3})"), "o"),
+            (re.compile(r"(?<![\w.])8(?!rng|rncg|mcg|gms)(?=[a-z]{3})"), "B"), (re.compile(r"(?<![\w.])5(?!rng|rncg|mcg|gms)(?=[a-z]{3})"), "S")]  # "equiva1ent", "0meprazole", "8isacodyl", "5ulfate"
+
+
 def composition(text):
     """The label's composition cut at its commas: (ingredients, preservatives)."""
     text = fold_digits(text or "")
+    for rx, letter in _IN_WORD:
+        text = rx.sub(letter, text)
     head = re.search(r"c[o0]nta[il1]ns[^:\n]{0,40}:", text, re.I)
     stop = head and _STOP.search(text, head.end())
-    parts = re.split(r"[,;]", text[head.end():stop.start() if stop else None]) if head else []
+    parts = re.split(r"[,;]", _LINE_END.sub(r"\1,", text[head.end():stop.start() if stop else None])) if head else []
     kept = [c for c in parts if "(aspr" not in looks(c)]  # "(as preservative)"
-    return kept, [c for c in parts if c not in kept]
+    marks = lambda c: re.sub(r"\b(?:[8B]P|U[S5]P|[I1l]P)\b", " # ", c)
+
+    def of(c):  # "Amlodipine Besilate 8P eq. to Amlodipine" names amlodipine; not when a line above names another ingredient
+        salt, *base = re.split(r"\b(?:[ec]q\.?|equiv\.?|equivalent)\s*to\b", c, flags=re.I)
+        return marks(base[0] if len(base) == 1 and "\n" not in salt.strip() else c)
+    return [of(c) for c in kept], [c for c in parts if c not in kept]
 
 
 def printed_names(chunks, table):
@@ -324,7 +341,7 @@ def settle_names(salts, names, table, text):
 def reads_elsewhere(salts, active, text):
     """True when the label prints every ingredient of the answer word for word and the part read as the composition names only others:
     an "also contains" list, or a second label in the same text."""
-    return bool(active) and not active & {s["name"] for s in salts} and all(
+    return bool(active) and not any(a == s["name"] or f" {s['name']} " in f" {a} " for a in active for s in salts) and all(
         re.search(rf"(?<![a-z]){re.escape(s['name'])}(?![a-z])", text, re.I) for s in salts)
 
 
@@ -346,12 +363,19 @@ def repair_label(out, names, table, text):
         salts = [{**s, "name": next(iter(left))} if s is odd[0] else s for s in salts]
     lines = fold_digits(text).split("\n")
     for i, s in enumerate(salts):
+        own = [c for c in lines if looks(s["name"]) in looks(c) and not any(looks(o["name"]) in looks(c) for o in salts if o is not s)]  # lines about this ingredient only
         alone = len(at := stands(s["name"], kept)) == 1 and not any(stands(o["name"], at) for o in salts if o is not s)
+        if alone and not re.search(r"\d|[OolISBZ|]\s?(?:mg|mcg|g|ml|iu|%)", at[0]) and not any(re.search(r"\d", c) for c in own):
+            return make_output("refuse", "composition_incomplete")  # an ingredient without a printed strength: the answer's number is made up
         printed = printed_strength(at[0]) if alone else None  # a part that holds two ingredients has two strengths
         if printed and printed != (s["strength"], s["unit"]) and not any(
-                printed_strength(c) == (s["strength"], s["unit"]) for c in lines if looks(s["name"]) in looks(c)):  # "2.5% w/w" above, "2.5 g in 100 ml" below: both are printed
+                printed_strength(c) == (s["strength"], s["unit"]) for c in own):  # "2.5% w/w" above, "2.5 g in 100 ml" below: both are printed
             salts[i] = {**s, "strength": printed[0], "unit": printed[1]}
     for c in kept:
+        if re.search(r"#\s*$", c) and not re.search(r"\d", c) and len(new := printed_names([c], table)) == 1 and looks(re.sub(r"[^A-Za-z| -]+", " ", c).strip()) == looks(min(new)) \
+                and not any(min(new) in s["name"] or s["name"] in min(new) for s in salts) \
+                and not any(looks(min(new)) in looks(x) and re.search(r"\bq\.?\s?s\b", x, re.I) for x in lines):
+            return make_output("refuse", "composition_incomplete")  # "Turpentine Oil IP": an ingredient without a strength, which the answer left out
         if not any(stands(s["name"], [c]) for s in salts) and len(new := printed_names([c], table)) == 1 and printed_strength(c) \
                 and not any(min(new) in s["name"] for s in salts):  # "lvocetirizine" does not print cetirizine
             salts = salts + [dict(zip(("name", "strength", "unit"), (new.pop(), *printed_strength(c))))]
@@ -371,11 +395,11 @@ def repair_label(out, names, table, text):
     opening = re.findall(r"\bea[a-z]{2}((?:(?!each)[^:]){0,60}?)c\s?[o0]nta[il1]ns", fold_digits(text), re.I)
     per = out["per"]
     if opening:  # "Each 5 ml contains" has a volume, "Each ampoule contains" has none
-        size = re.search(r"(?:(?<![a-z\d])([\dl|][\dOolIS]*(?:\.\d+)?)\s*|(?<![a-z]))(m[l1i|]|rnl|g)(?![a-z])", opening[-1], re.I)
+        size = re.search(r"(?:(?<![a-z\d])((?:[Oo](?=\.\d)|[\dl|])[\dOolIS]*(?:\.\d+)?)\s*|(?<![a-z]))(m[l1i|]|rnl|g)(?![a-z])", opening[-1], re.I)
         per = f"{canon_number((size.group(1) or '1').translate(_DIGIT_LOOKS))} {'g' if size.group(2) in 'gG' else 'ml'}" if size else None
         if form not in ("syrup", "suspension", "drops") and all(s["unit"] == "%" for s in salts):
             per = None  # 1% of a gram is 1%
-    elif form == "injection" and not re.search(r"(?:\beach|\bp[ec]r|\bin|/)\s*(?:[\dl|]+(?:\.\d+)?\s*)?(?:m[l1i|]|rnl)(?![a-z])", fold_digits(text), re.I) and not _EACH.search(text):
+    elif form not in (*LIQUID, "other") and not re.search(r"(?:\beach|\bp[ec]r|\bin|/)\s*(?:[\dl|]+(?:\.\d+)?\s*)?(?:m[l1i|]|rnl" + ("" if form == "injection" else "|g") + r")(?![a-z])", fold_digits(text), re.I) and not _EACH.search(text):
         per = None  # "Vial, 1 ml" is the pack, not the volume that holds the strength
     if form == "other" and re.search(r"\bamp(?:h?oule)?s?\b", words, re.I):
         form = "injection"
@@ -487,7 +511,7 @@ def read_line(prompt, out, brands=None):
     if out["decision"] == "resolved" and not re.search(r"[A-Za-z]", line):
         return make_output("refuse", "not_a_medicine", sig=out["sig"])  # no brand in Latin letters, nothing to hold the answer against
     latin = [w for w in re.findall(r"[A-Za-z]{3,}", line) if not _LINE_FORM.fullmatch(w) and not _find_freq(w)[1]]
-    unread = not re.search(r"[A-Za-z]{3}", _PREFIX.sub("", written(line)))
+    unread = len(re.findall(r"[A-Za-z]", _PREFIX.sub("", written(line)))) < 3  # "ro on" is a brand of two short words
     if (agree(read) or read["decision"] == "resolved") and not (unread and latin):
         return read
     meant = [cands[out["candidate_id"]]] if out["candidate_id"] in cands else list(cands.values()) if out["reason"] == "ambiguous_product" else []
@@ -507,7 +531,7 @@ def read_strictly(prompt, line, out, brands=None):
     if out is not None and out["reason"] == "not_a_medicine":
         return out
     token = written(line)
-    if out is not None and not re.search(r"[A-Za-z]{3}", _PREFIX.sub("", token)):  # brand in another script: only the model can read it
+    if out is not None and len(re.findall(r"[A-Za-z]", _PREFIX.sub("", token))) < 3:  # brand in another script: only the model can read it
         return from_candidate(prompt, out) if out["decision"] == "resolved" else out
     sig = out["sig"] if out is not None else parse_sig(line)
     fits = [{"cid": cid, "name": c["name"], "form": detect_form(c["name"]), "family": letters(brand_family(c["name"])), "comp": c["composition_text"],
@@ -569,6 +593,22 @@ def stated(text, names):
     return make_output("resolved", form=forms.pop(), release="plain", salts=[{"name": found[0][0], "strength": canon_number(found[0][1]), "unit": found[0][2]}])
 
 
+def stated_fully(text, table):
+    """The answer of a label whose composition is whole: every part is one listed ingredient and its strength and nothing else. None otherwise."""
+    head = re.search(r"c[o0]nta[il1]ns[^:\n]{0,40}:", text, re.I)
+    if any(c in text for c in SMUDGE) or not head or not _STOP.search(text, head.end()):  # smudged, or cut off after the composition
+        return None
+    salts = []
+    for c in filter(str.strip, composition(text)[0]):
+        name, strength = table.get(looks(re.sub(r"[^A-Za-z\d| -]+", " ", _PRINTED.sub(" ", re.sub(r"w/?[wv]\b", " ", c))).strip())), printed_strength(c)
+        if not name or not strength:
+            return None
+        salts.append({"name": name, "strength": strength[0], "unit": strength[1]})
+    if not salts or len({x["name"] for x in salts}) < len(salts) or len(printed_forms(text)) != 1:
+        return None
+    return make_output("resolved", form=printed_forms(text).pop(), release="plain", salts=salts)
+
+
 def checked3(prompt, out, names, table, brands=None):
     """`checked` plus the two later checks; see NOTES.md."""
     if task_of(prompt) == "rx":
@@ -590,4 +630,6 @@ def checked3(prompt, out, names, table, brands=None):
     out, plain = repair_label(out, names, table, text), stated(text, names)
     if out and (out["reason"] == "unreadable" or out["salts"] and not any(stands_roughly(s["name"], text) for s in out["salts"])):
         out = repair_label(plain, names, table, text) or make_output("refuse", "unreadable")  # no ingredient of the answer is printed: the model read something else
+    if out and out["reason"] in ("unreadable", "composition_incomplete"):
+        out = repair_label(stated_fully(fold_digits(text), table), names, table, text) or out
     return out

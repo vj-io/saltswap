@@ -687,3 +687,33 @@ def test_49_the_label_part_that_is_read_and_products_listed_twice():
     assert brand_fits("Syra Softgel Capsule OD", "Syrapol D 30mg/20mg Capsule SR", {"caldilead"}) is None  # not short for it
     assert line("Nosore Gel Paan 5 दिन OD", ["Nosore Gel Paan", "Nosect Syrup"]) == "resolved"
     assert line("IZ K Tab OD", ["IZ K Cream", "IZ K Lotion"], "needs_clarification", reason="ambiguous_product") == "needs_clarification"
+
+
+def test_50_one_ingredient_a_line_and_strengths_that_are_not_printed():
+    from saltswap.checked import checked3, lookup_names
+    from saltswap.prompts import rx_prompt, strip_prompt
+    from saltswap.schema import make_output
+    names = {"ambroxol", "levocetirizine", "amlodipine", "olmesartan", "cefpodoxime", "clavulanic acid", "nepafenac", "sodium chloride", "isosorbide dinitrate", "levocetirizine", "montelukast"}
+    table = lookup_names(names)
+    end = "\nKeep out of reach of children.\nM.R.P. Rs. 54.75 incl. of all taxes"
+    def label(text, salts, form="tablet", per=None, refuse=None):
+        salts = [{"name": n, "strength": q, "unit": u} for n, q, u in salts]
+        out = checked3(strip_prompt(text + end), make_output("refuse", refuse) if refuse else make_output("resolved", form=form, release="plain", per=per, salts=salts), names, table)
+        return out["reason"] or {s["name"]: s["strength"] for s in out["salts"]}
+    two = "Zeotrin Forte Tablet\nEach tablet contalns:\nAmbroxol BP 60 MG\nLevocetirizine IP 2.5mg"
+    right = {"ambroxol": 60, "levocetirizine": 2.5}
+    assert label(two, [("ambroxol", 600, "mg"), ("levocetirizine", 2.5, "mg")]) == right
+    assert label(two, [("levocetirizine", 2.5, "mg")]) == right  # one left out
+    assert label(two, [], refuse="composition_incomplete") == right and label(two, [], refuse="unreadable") == right
+    assert label("Each tablct contains: O1mesartan BP 40mg\nAmlodipine Besilate 8P Eq. to Amlodipine 5 mg", [("amlodipine", 50, "mg"), ("olmesartan", 40, "mg")]) == {"amlodipine": 5, "olmesartan": 40}
+    assert label("Each tablet contains: Levocetirizine Dihydrochloride USP Eq. to Levocetirizine 5rng, Monte1ukast Sodium BP Eq. to Montelukast 10MG",
+                 [("levocetirizine", 5, "mg"), ("montelukast", 10, "mg")]) == {"levocetirizine": 5, "montelukast": 10}
+    missing = "Each 5 ml contains: Cefpodoxime IP\nPotassium Clavulanate IP equivalent to Clavulanic Acid 31.25 mg"
+    assert label(missing, [], refuse="composition_incomplete") == "composition_incomplete"
+    assert label("Each tablet contains: Ambroxol IP; Levocetirizine IP 5 mg", [("ambroxol", 10, "mg"), ("levocetirizine", 5, "mg")]) == "composition_incomplete"  # a made-up strength
+    assert label("Each tablet contains: Levocetirizine IP 5 mg\nAmbroxol IP, Propylparaben IP 0.02% w/v (as preservative)", [("levocetirizine", 5, "mg")]) == "composition_incomplete"
+    assert label("Each 1 ml contains:\nNepafenac IP 0.1% w/v\nSodium Chloride IP q.s.", [("nepafenac", .1, "%")], "drops", "1 ml") == {"nepafenac": .1}
+    assert label("Each tablet contains: Isosorbide Dinitrate BP 5mg", [("isosorbide", 5, "mg")]) == {"isosorbide dinitrate": 5}
+    cands = [("C1", {"name": "RO ON 20mg Tablet", "manufacturer": "X", "composition_text": "Rosuvastatin (20mg)"}), ("C2", {"name": "RO ON 10mg Tablet", "manufacturer": "X", "composition_text": "Rosuvastatin (10mg)"})]
+    said = make_output("resolved", candidate_id="C1", form="tablet", release="plain", salts=[{"name": "rosuvastatin", "strength": 20, "unit": "mg"}], sig={"freq": "OD", "days": 5})
+    assert checked3(rx_prompt("TAB ro on 20mg OD for 5 days", cands), said, names, table, {"roon"})["candidate_id"] == "C1"
