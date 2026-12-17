@@ -587,13 +587,15 @@ def test_43_a_product_written_worse_is_no_rival():
 
 def test_44_a_damaged_name_is_settled_by_the_label():
     from saltswap.checked import lookup_names, settle_names
-    names = {"candesartan", "rabeprazole", "ramipril", "alcohol", "omeprazole"}
+    names = {"povidone iodine", "candesartan", "rabeprazole", "ramipril", "alcohol", "omeprazole"}
     fix = lambda text, *read: [s["name"] for s in settle_names([{"name": n, "strength": 10, "unit": "mg"} for n in read], names, lookup_names(names), text)]
     assert fix("CANTAR 16\nCandelartan 16 mg Tablcts", "candeltan") == ["candesartan"]
     assert fix("Stenbar 20 Ta blet\nra beprazo le 20 mg\nDo not consume alcohol", "beprazol") == ["rabeprazole"]
     assert fix("Rigapril 10mg Tablet\nRamipril 10 mg", "ramipril", "rigapril") == ["ramipril"]
     assert fix("Newdrug 10 mg\nRamipril 10 mg", "ramipril", "newdrug") == ["ramipril", "newdrug"]  # an ingredient on no list stays as read
     assert fix("Candesartan 8 mg + Rabeprazole 20 mg", "xyzsartan") == ["xyzsartan"]  # two could be meant
+    assert fix("Rabeprazo1e Long Acting 10 mg", "rabeprazole long acting") == ["rabeprazole long acting"]  # more words, not another name
+    assert fix("Povidone-Iodine Powder BP 5%", "povidone-iodine powder") == ["povidone-iodine powder"]  # as printed
 
 
 def test_45_stray_letters_are_no_release_and_damaged_volumes_are_read():
@@ -607,6 +609,7 @@ def test_45_stray_letters_are_no_release_and_damaged_volumes_are_read():
     assert read("BACLODOL 10mg TABLETS\nBaclofen 10 mg\nretail restrict\ned to a Practition\ner. Take as pr escribed")["release"] == "plain"
     assert read("Baclofen 10 mg Tablet SR")["release"] == read("BACLODOL sr 10mg Tablets\nBaclofen 10 mg")["release"] == "modified"
     assert read("Verapamil Injection\nVerapamil 10 mg pcr l ml", "injection", "verapamil", per="1 ml")["per"] == "1 ml"
+    assert read("इंजेक्शन\\nप्रत्येक ml मध्ये असते:\\nVerapamil IP 10mg", "injection", "verapamil", per="1 ml")["per"] == "1 ml"
     assert read("CELOVERA 10mg/mI InjectIon\nEach 1 mI contains:\nVerapamil 10 mg", "injection", "verapamil", per="1 ml")["per"] == "1 ml"
 
 

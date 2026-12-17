@@ -582,3 +582,11 @@ Tried and dropped: taking "10 mg/10 ml" in running text as the volume. It mended
 
 **Runs R and T, 14:04 IST:** 123,455 rows: Q's kinds plus 6,926 new outside rows from nine writers, all outside rows twice; 75 outside rows whose key the code contradicts are left out. `wdev` is in the held-out list;
 no prompt or product is shared with any outside test or practice set. R: first account, Q's settings. T: second account, learning rate 0.0001, four epochs.
+
+**Checks 6, finished 14:50 IST.** Reading the labels the code spoiled in all sets brought out four more points, each with a test: a name that stands in the label as read is not swapped ("povidone-iodine powder"), nor
+is one whose words hold the listed name ("rabeprazole long acting"), nor is a name swapped in that already stands inside another ("light liquid paraffin"). "Each" or "per" in seven Indian scripts keeps the model's volume.
+Right labels spoiled, checks 5 and 6: train3_gated 32 and 11 of 6,121; train4_gated 63 and 29 of 6,240. Practice, wrong rows with checks over the rows each version ran: N 4 and P 5 of 2,987; K 1 and L 2 of 2,124.
+
+**Shared row ids in the locked outside test, found 14:28 IST, before any of it was scored.** `wtestA` and `wtestB` came from two calls of the same script and share 94 row ids; `other_test` shares more. A prediction file keeps one answer per id,
+so a score over the joined file would have mixed answers. Every locked outside row now carries its set's letter before its id; text and answers are untouched. The two fixed systems (base model with examples, first version)
+had already run on these rows. Both rows of a shared id are left out of their outside table (188 of 1,951 rows). The practice sets and `test2` have no shared ids.

@@ -273,6 +273,7 @@ def printed_forms(text):
 
 
 _NEAR_CODE = re.compile(r"\d\s*(?:mg|mcg|g|ml|%)|tab|cap|inj|syr", re.I)
+_EACH = re.compile("प्रत्येक|प्रति|हर |প্রতি|প্রত্যেক|ప్రతి|ప్రతీ|દરેક|પ્રતિ|ഓരോ|ஒவ்வொரு|ಪ್ರತಿ")  # "each", "per": a volume may follow in that script
 _ADVICE = re.compile(r"\b(?:warning|caution|keep|do not|dose|dosage|schedule|alcohol|allerg|preservative|colou?r)", re.I)
 
 
@@ -283,17 +284,17 @@ def settle_names(salts, names, table, text):
     if len(odd) != 1:
         return salts
     lines = [x for x in re.split(r"[\n|]", fold_digits(text)) if not _PACK_LINE.search(x) and not _ADVICE.search(x)]
-    exact, near, titles, as_read = set(), set(), 0, False
+    whole = re.compile(r"(?<![a-z])" + r"[\W_]*".join(letters(odd[0]["name"])) + r"(?![a-z])", re.I)
+    exact, near, titles, as_read = set(), set(), 0, any(whole.search(x) for x in lines)
     for x in lines:
         words = re.findall(r"[A-Za-z01|5]*[A-Za-z][A-Za-z01|5]*", x)
         runs = [" ".join(words[i:j]) for i in range(len(words)) for j in range(i + 1, min(i + 4, len(words)) + 1)]
         for run in runs:
             key = looks("".join(run.split()))
-            as_read |= key == looks("".join(odd[0]["name"].split()))
             exact |= {table[key]} if len(key) > 5 and key in table else set()
             near |= {n} if len(key) >= 8 and (n := nearest_name("".join(run.split()), table)) in names else set()
         titles += letters(x).startswith(letters(odd[0]["name"])) and bool(_FORM_WORDS.search(x))
-    near = (exact or near) - {s["name"] for s in salts}
+    near = {n for n in exact or near if not any(n in s["name"] for s in salts)}  # "liquid paraffin" stands inside "light liquid paraffin"
     if len(near) == 1 and not as_read:  # a name that stands in the label word for word is not touched
         return [{**s, "name": next(iter(near))} if s is odd[0] else s for s in salts]
     printed = sum(letters(odd[0]["name"]) in letters(x) for x in lines)
@@ -341,7 +342,7 @@ def repair_label(out, names, table, text):
         per = f"{canon_number((size.group(1) or '1').translate(_DIGIT_LOOKS))} {'g' if size.group(2) in 'gG' else 'ml'}" if size else None
         if form not in ("syrup", "suspension", "drops") and all(s["unit"] == "%" for s in salts):
             per = None  # 1% of a gram is 1%
-    elif form == "injection" and not re.search(r"(?:\beach|\bp[ec]r|\bin|/)\s*(?:[\dl|]+(?:\.\d+)?\s*)?(?:m[l1i|]|rnl)(?![a-z])", fold_digits(text), re.I):
+    elif form == "injection" and not re.search(r"(?:\beach|\bp[ec]r|\bin|/)\s*(?:[\dl|]+(?:\.\d+)?\s*)?(?:m[l1i|]|rnl)(?![a-z])", fold_digits(text), re.I) and not _EACH.search(text):
         per = None  # "Vial, 1 ml" is the pack, not the volume that holds the strength
     per = per or {"syrup": "5 ml", "suspension": "5 ml", "drops": "1 ml"}.get(form)  # the reading rule when the label names no volume
     return {**out, "salts": sorted(salts, key=lambda s: s["name"]), "form": form, "per": per,
