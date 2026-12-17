@@ -631,6 +631,32 @@ def test_47_a_dose_with_the_letter_o_and_a_plainly_stated_label():
     names = {"lorazepam"}
     assert stated("Oratric\nTABLET\nACTIVE INGREDIENT: LORAZEPAM 1MG\nMRP: 45", names)["salts"] == [{"name": "lorazepam", "strength": 1, "unit": "mg"}]
     assert stated("TABLET\nCOMPOSITION: LORAZEPAM 1MG\nSertraline 50 mg", names) is None  # a second strength
-    assert stated("TABLET\nCOMPOSITION:\nLORAZEPAM 1MG\nSERTRALINE 1MG", names | {"sertraline"}) is None  # a second ingredient
+    assert len(stated("TABLET\nCOMPOSITION:\nLORAZEPAM 1MG\nSERTRALINE 5MG", names | {"sertraline"})["salts"]) == 2
     assert stated("INJECTION\nCOMPOSITION: LORAZEPAM 1MG", names) is None  # the volume is not settled
     assert stated("TABLET\nCOMPOSITION: LOR?ZEPAM 1MG", names) is None  # damaged
+
+
+def test_48_names_the_label_does_not_print_and_written_forms():
+    from saltswap.checked import checked3, lookup_names, read_line
+    from saltswap.prompts import rx_prompt, strip_prompt
+    from saltswap.schema import make_output
+    names = {"varenicline", "warfarin", "clopidogrel", "pyrantel pamoate", "nepafenac", "benzalkonium chloride", "clotrimazole", "escitalopram"}
+    table = lookup_names(names)
+    def label(text, name, strength, unit, form="tablet", per=None, more=()):
+        salts = [{"name": n, "strength": q, "unit": u} for n, q, u in ((name, strength, unit), *more)]
+        out = checked3(strip_prompt(text), make_output("resolved", form=form, release="plain", per=per, salts=salts), names, table)
+        return out["reason"] or [(s["name"], s["strength"], s["unit"]) for s in out["salts"]]
+    assert label("NOCRAV TABLET VARFENICLINE 1MG LYF HEALTHCARE BATCH: 1234", "warfarin", 1, "mg") == [("varenicline", 1, "mg")]
+    assert label("Tablet\nElopi-\ndogrel 75 mg", "elopregrel", 75, "mg") == [("clopidogrel", 75, "mg")]
+    assert label("p y r a n t e l\np a m o a t e\n250 mg\nt a b l e t\nt a b l e t", "pamidronic", 250, "mg") == [("pyrantel pamoate", 250, "mg")]
+    assert label("Escitalopram 10 mg\nTablet", "warfarin", 80, "mg", more=[("nepafenac", 250, "mg")]) == [("escitalopram", 10, "mg")]
+    assert label("Qqqq 10 mg\nTablet", "warfarin", 80, "mg") == "unreadable"
+    assert label("EYE DROPS\nNepafenac IP 0.1% w/v\nBenzalkonium Chloride IP 0.01% w/v", "nepafenac", .1, "%", "drops", "1 ml", [("benzalkonium chloride", .01, "%")]) == [("nepafenac", .1, "%")]
+    assert label("LOTION\nClotrimazole 2.5 % w/w\nEach 100 ml contains:\nClotrimazole 2.5 g", "clotrimazole", 2.5, "%", "lotion") == [("clotrimazole", 2.5, "%")]
+    def line(text, *products):
+        cands = [(f"C{i + 1}", {"name": n, "manufacturer": "X", "composition_text": "Calcitriol (0.25mcg)"}) for i, n in enumerate(products)]
+        return read_line(rx_prompt(text, cands), make_output("resolved", candidate_id="C1", form="capsule", release="plain", salts=[{"name": "x", "strength": 1, "unit": "mg"}], sig={"freq": "OD", "days": None}), {"caldilead"})["decision"]
+    assert line("Caldilead-K27 Soft Gel Cap OD", "Caldilead-K27 Soft Gelatin Capsule", "Calaptin 40 Tablet") == "resolved"
+    assert line("Tobaren DM ED gtts OD", "Tobaren DM Eye Drop", "Tobaren Eye Drop") == "resolved"
+    assert line("DV-Para Oral Drop (Banana) OD", "DV-Para Oral Drop Banana", "DV Para 650mg Tablet") == "resolved"
+    assert line("Take Neurokem D 50/20 Cap DR OD", "Neurokem D 50/20 Capsule DR", "Neurofix Injection") == "resolved"

@@ -86,7 +86,7 @@ def _name_words(text):
 
 
 # what may stand before the name: "Rx:", "1)", "Take one", or the dose itself ("TDS x 15 d - Zemiglo 50mg Tab")
-_LEAD = re.compile(r"^\s*(?:(?:rx(?![a-z])|r/|℞|rp(?=\.)|(?:pt|med|medicine|medication|drug)(?=\s*:)|(?-i:[a-z][a-z ]{1,40})(?=:\s*[*A-Za-z]{3})|(?:raat|subah|shaam|sham|dopahar)\s+ko\b|\d\s*[.)]|take\s+(?:one|1|a)\b|(?:dr\.?|doctor)\s+(?:has\s+)?(?:given|said|wrote|advised|prescribed)\b|(?:sir|madam|bhaiy?a|bhaiye|bhai|bhaiji|bhabhi|didi|uncle|aunty)\b(?:\s+ji\b)?|(?:give|start|advised|prescribed)\s(?=\s*[A-Za-z])|(?:od|bd|tds|hs|sos)\b(?!-[A-Za-z])(?=[^a-z]*[x×–—:-])|[01]\s?-\s?[01]\s?-\s?[01]\b|"
+_LEAD = re.compile(r"^\s*(?:(?:rx(?![a-z])|r/|℞|rp(?=\.)|(?:pt|med|medicine|medication|drug)(?=\s*:)|(?-i:[a-z][a-z ]{1,40})(?=:\s*[*A-Za-z]{3})|(?:raat|subah|shaam|sham|dopahar)\s+ko\b|\d\s*[.)]|take\s+(?:one|1|a)\b|(?:dr\.?|doctor)\s+(?:has\s+)?(?:given|said|wrote|advised|prescribed)\b|(?:sir|madam|bhaiy?a|bhaiye|bhai|bhaiji|bhabhi|didi|uncle|aunty)\b(?:\s+ji\b)?|(?:give|take|start|advised|prescribed)\s(?=\s*[A-Za-z])|(?:od|bd|tds|hs|sos)\b(?!-[A-Za-z])(?=[^a-z]*[x×–—:-])|[01]\s?-\s?[01]\s?-\s?[01]\b|"
                    r"[x×]?\s*\d+\s*(?:days?|din|d)\b(?=\s*[–—:-]))\s*[:.·–—-]*\s*)+", re.I)
 _FORM_SPELLINGS = ("tablet", "tablets", "capsule", "capsules", "injection", "suspension", "ointment", "powder", "cream", "syrup", "drops", "lotion", "inhaler")
 _LINE_FORM = re.compile(r"\b(tab(?:let|l|e)?s?|tb|cap(?:sule)?s?|syp|syr(?:up)?|susp(?:ension)?|inj(?:ection|c)?|crm|cream|oint(?:ment|t)?|gel|pow(?:der)?|"
@@ -116,6 +116,7 @@ def written(line, names=(), chosen=None):
     `chosen`: the model's product; words before its name are then skipped ("Doc's slip says: Kelfer 500 Cap")."""
     text = re.sub(r"(?<=[A-Za-z]{2})[10](?=[A-Za-z])", lambda m: "lo"[m.group() == "0"], _LEAD.sub("", fold_digits(line or "")))  # "Histag1obulin"
     text = re.sub(r"(?<=\d)[–—](?=\d)", "-", re.sub(r"(?<=\s)e/d\b", "drops", text, flags=re.I))
+    text = re.sub(r"(?<=\s)(?:ed\s+)?gtts?\b", "drops", re.sub(r"(?<=\s)soft\s*gel(?:atin)?\s+(?=cap)", "", text, flags=re.I), flags=re.I)  # "Soft Gel Cap" is a capsule
     first = re.match(r"[a-z]{4,}", (chosen or "").lower())
     at = first and next((m for m in re.finditer(r"[A-Za-z]{4,}", text) if _edits(m.group().lower(), first.group(), 1) <= (len(first.group()) > 5)), None)
     if at and len(text[:at.start()].split()) > 1:
@@ -259,7 +260,7 @@ def printed_strength(chunk):
     return (canon_number(value), canon_unit(unit)) if re.fullmatch(r"\d+(\.\d+)?", value) else None
 
 
-_PACK_LINE = re.compile(r"\bm\.?\s?r\.?\s?p\b|\brs\b|₹|batch|\bb\.?\s?no?\b|\bq\.?\s?s\b|\bmfg|\bmfd|\bexp|manufactur|market|\bplot\b|\broad\b|\bcircle\b|\bfloor\b|\bphase\b|\bindustrial\b|"
+_PACK_LINE = re.compile(r"\bm\.?\s?r\.?\s?p\b|\brs\b|₹|bat[ce]h|\bb\.?\s?no?\b|\bq\.?\s?s\b|\bmfg|\bmfd|\bexp|manufactur|market|\bplot\b|\broad\b|\bcircle\b|\bfloor\b|\bphase\b|\bindustrial\b|"
                         r"\bpvt\b|\bltd\b|\bla\s?bs\b|\bstore\b|\bstorage\b|\blic\b", re.I)
 
 
@@ -277,13 +278,23 @@ _EACH = re.compile("प्रत्येक|प्रति|हर |প্র�
 _ADVICE = re.compile(r"\b(?:warning|caution|keep|do not|dose|dosage|schedule|alcohol|allerg|preservative|colou?r)", re.I)
 
 
+def stands_roughly(name, text):
+    """True when the label prints the name, or something at most a third of its letters away from it, or holds text in an Indian
+    script or in Urdu, in which the name may stand."""
+    k, body = (looks(re.sub(r"[^A-Za-z0-9|]+", " ", fold_digits(x))) for x in (name, text))
+    if re.search(r"[\u0600-\u0dff]", text):
+        return True
+    most = len(k) // 3
+    return k in body or any(_edits(k, body[i:i + n], most) <= most for n in (len(k) - 1, len(k), len(k) + 1) for i in range(max(1, len(body) - n + 1)))
+
+
 def settle_names(salts, names, table, text):
-    """A name that is on no list and the label prints close to one listed ingredient ("Candelartan", "ra beprazo le") becomes that
-    ingredient. One that the label prints only as its product's title, beside a listed ingredient, goes out."""
-    odd = [s for s in salts if s["name"] not in names]
+    """A name that the label does not print, beside one listed ingredient that it does print or nearly prints ("Candelartan", "ra beprazo le"),
+    becomes that ingredient. One that is on no list and is printed only as the product's title, beside a listed ingredient, goes out."""
+    lines = [x[:m.start()] if (m := _PACK_LINE.search(x)) else x for x in re.split(r"[\n|]", re.sub(r"-[ \t]*\n\s*", "", fold_digits(text))) if not _ADVICE.search(x[:60])]
+    odd = [s for s in salts if s["name"] not in names] or [s for s in salts if not stands_roughly(s["name"], text)]
     if len(odd) != 1:
         return salts
-    lines = [x for x in re.split(r"[\n|]", fold_digits(text)) if not _PACK_LINE.search(x) and not _ADVICE.search(x)]
     whole = re.compile(r"(?<![a-z])" + r"[\W_]*".join(letters(odd[0]["name"])) + r"(?![a-z])", re.I)
     exact, near, titles, as_read = set(), set(), 0, any(whole.search(x) for x in lines)
     for x in lines:
@@ -294,7 +305,12 @@ def settle_names(salts, names, table, text):
             exact |= {table[key]} if len(key) > 5 and key in table else set()
             near |= {n} if len(key) >= 8 and (n := nearest_name("".join(run.split()), table)) in names else set()
         titles += letters(x).startswith(letters(odd[0]["name"])) and bool(_FORM_WORDS.search(x))
-    near = {n for n in exact or near if not any(n in s["name"] for s in salts)}  # "liquid paraffin" stands inside "light liquid paraffin"
+    if odd[0]["name"] in exact | near:
+        return salts
+    if not exact | near and sum(len(w) == 1 for w in re.findall(r"[A-Za-z]+", " ".join(lines))) > 20:
+        near = printed_names([" ".join(lines)], table)  # "p y r a n t e l": every letter stands alone
+    new = lambda found: {n for n in found if not any(n in s["name"] for s in salts)}
+    near = new(exact) or new(near)  # "liquid paraffin" stands inside "light liquid paraffin"
     if len(near) == 1 and not as_read:  # a name that stands in the label word for word is not touched
         return [{**s, "name": next(iter(near))} if s is odd[0] else s for s in salts]
     printed = sum(letters(odd[0]["name"]) in letters(x) for x in lines)
@@ -315,10 +331,12 @@ def repair_label(out, names, table, text):
     if len(odd) == len(left) == 1 and not (next(iter(left)) in odd[0]["name"] and (odd[0]["name"] in names or stands(odd[0]["name"], kept))):
         # one name that is not printed, one printed name that is missing
         salts = [{**s, "name": next(iter(left))} if s is odd[0] else s for s in salts]
+    lines = fold_digits(text).split("\n")
     for i, s in enumerate(salts):
         alone = len(at := stands(s["name"], kept)) == 1 and not any(stands(o["name"], at) for o in salts if o is not s)
         printed = printed_strength(at[0]) if alone else None  # a part that holds two ingredients has two strengths
-        if printed:
+        if printed and printed != (s["strength"], s["unit"]) and not any(
+                printed_strength(c) == (s["strength"], s["unit"]) for c in lines if looks(s["name"]) in looks(c)):  # "2.5% w/w" above, "2.5 g in 100 ml" below: both are printed
             salts[i] = {**s, "strength": printed[0], "unit": printed[1]}
     for c in kept:
         if not any(stands(s["name"], [c]) for s in salts) and len(new := printed_names([c], table)) == 1 and printed_strength(c) \
@@ -333,6 +351,8 @@ def repair_label(out, names, table, text):
     product = re.sub(r"\b(?:[SEXCMPL][Rr]|X[Ll]|L[Aa]|[sexcmp]r|xl|la)\b(?![^\n]*\bea[a-z]{2}\b)", lambda m: m.group() if m.group().isupper() or _NEAR_CODE.search(
         product[product.rfind("\n", 0, m.start()) + 1:(product + "\n").find("\n", m.end())]) else " ", product)  # "as pr escribed", "penicillin cr"
     product = re.sub(r"[^\W_]+", lambda m: _LABEL_WORDS.get(looks(m.group()), m.group()), re.sub(r"\s+", " ", product))
+    if len(salts) > 1 and "drops" in printed_forms(words):  # an eye drop's preservative; no listed drop has it as an active ingredient
+        salts = [s for s in salts if not (s["name"] == "benzalkonium chloride" and s["unit"] == "%" and s["strength"] <= .02)]
     form, forms, release = detect_form(words), printed_forms(words), detect_release(re.sub(r"\bDr\b\.?(?=\s+[A-Z])", " ", product))
     form = out["form"] if form == "other" or out["form"] in forms else form  # several printed: the model chooses among them
     opening = re.findall(r"\bea[a-z]{2}((?:(?!each)[^:]){0,60}?)c\s?[o0]nta[il1]ns", fold_digits(text), re.I)
@@ -479,9 +499,10 @@ def read_strictly(prompt, line, out, brands=None):
              "how": brand_fits(line, c["name"], brands, out is not None and cid == out["candidate_id"])} for cid, c in cands.items()]
     chosen = {f["family"] for f in fits if out is not None and f["cid"] == out["candidate_id"]}
     if out is not None and out["reason"] == "ambiguous_product" and not any(f["how"] in ("same", "short") for f in fits) and \
-            len({f["family"] for f in fits if f["how"] == "slip"}) == 1:
-        return out  # a brand with a slip, and the model asks which product of it: asking is safe
+            any(f["how"] == "slip" for f in fits):
+        return out  # a brand with a slip, and the model asks which product is meant: asking is safe
     fits = [f for f in fits if f["how"] in ("same", "short") or f["how"] == "slip" and f["family"] in chosen]
+    every = fits
     if any(f["how"] == "same" for f in fits):
         fits = [f for f in fits if f["how"] == "same"]
     if not fits:
@@ -500,7 +521,10 @@ def read_strictly(prompt, line, out, brands=None):
         token = re.sub(rf"({_LINE_FORM.pattern}\s+)[12]\s*$", r"\1", token, flags=re.I)  # "Toltam Cap 1 OD": one capsule
     volume = lambda n, t: re.search(rf"(?<![\d.]){re.escape(n)}\s*ml\b", t, re.I)
     numbers = {n for n in name_numbers(token) if not volume(n, token) or any(volume(n, x["name"]) for x in fits)}  # "5ml" of a syrup is the dose
-    if f and not any(x["form"] in {"powder": {"powder", "injection", "suspension", "syrup"}, **HINT_FORMS}.get(hint, {hint}) for x in fits):  # "Syp X" when only tablets of X are listed
+    hinted = lambda xs: [x for x in xs if x["form"] in {"powder": {"powder", "injection", "suspension", "syrup"}, **HINT_FORMS}.get(hint, {hint})]
+    if f and not hinted(fits) and out is not None and [x["cid"] for x in hinted(every)] == [out["candidate_id"]]:
+        fits = hinted(every)  # "DV-Para Oral Drop (Banana)": only the longer name is a drop
+    if f and not hinted(fits):  # "Syp X" when only tablets of X are listed
         return make_output("refuse", "no_candidate_match", sig=sig)
     left = pin(fits, numbers, hint, name_variants(token)) or \
         pin([f for f in fits if numbers <= name_numbers(f["name"]) | set(re.findall(r"\d+(?:\.\d+)?", f["comp"]))], set(), hint, name_variants(token))
@@ -513,19 +537,25 @@ def read_strictly(prompt, line, out, brands=None):
                                               salts=[{"name": "x", "strength": 1, "unit": "mg"}], sig=sig))
 
 
-_STATED = re.compile(r"^[ \t]*(?:composition|active ingredients?)[ \t]*:[ \t]*\n?[ \t]*([a-z][a-z \-]{3,60}?)[ \t]*(\d+(?:\.\d+)?)[ \t]*(mg|mcg|g)[ \t]*\.?[ \t]*$", re.I | re.M)
+_ITEM = re.compile(r"([a-z][a-z \-]{3,60}?)[ \t.:]*(\d+(?:\.\d+)?)[ \t]*(mg|mcg|g)[ \t]*\.?", re.I)
+_STATED = re.compile(r"(?:composition|active ingredients?|each [^:\n]{3,40} contains)[ \t]*:", re.I)
 
 
 def stated(text, names):
-    """The answer of a label that prints "Active ingredient: lorazepam 1 mg" and one form, tablet or capsule; None when anything else could be meant."""
-    found, forms = list({tuple(x.lower() for x in m) for m in _STATED.findall(fold_digits(text))}), printed_forms(text)
-    if len(found) != 1 or len(forms) != 1 or not forms <= {"tablet", "capsule"} or found[0][0] not in names:
+    """The answer of a label that prints each ingredient with its strength on lines of their own and one form, tablet or capsule.
+    None when anything else could be meant: another strength, a name on no list, a form that needs a volume."""
+    text, found = fold_digits(text), {}
+    forms = printed_forms(text)
+    for x in re.split(r"[\n|;+]", _STATED.sub("\n", text)):
+        m = _ITEM.fullmatch(x.strip())
+        if m and m.group(1).strip().lower() in names:
+            found.setdefault(m.group(1).strip().lower(), set()).add((canon_number(m.group(2)), m.group(3).lower()))
+    if not found or any(len(v) > 1 for v in found.values()) or len(forms) != 1 or not forms <= {"tablet", "capsule"}:
         return None
-    if len({(canon_number(n), u.lower()) for n, u in re.findall(r"(\d+(?:\.\d+)?)\s*(mg|mcg|g)(?![a-z])", fold_digits(text), re.I)}) != 1:
+    printed = {(canon_number(n), u.lower()) for n, u in re.findall(r"(\d+(?:\.\d+)?)\s*(mg|mcg|g)(?![a-z])", text, re.I)}
+    if printed != {x for v in found.values() for x in v}:
         return None
-    if any(x.strip().lower() in names - {found[0][0]} for x in re.findall(r"^([a-z \-]{4,60}?)[ \t]*\d", text, re.I | re.M)):
-        return None  # a second ingredient on a line of its own
-    return make_output("resolved", form=forms.pop(), release="plain", salts=[{"name": found[0][0], "strength": canon_number(found[0][1]), "unit": found[0][2]}])
+    return make_output("resolved", form=forms.pop(), release="plain", salts=[{"name": n, "strength": q, "unit": u} for n, v in found.items() for q, u in v])
 
 
 def checked3(prompt, out, names, table, brands=None):
@@ -533,11 +563,14 @@ def checked3(prompt, out, names, table, brands=None):
     if task_of(prompt) == "rx":
         return read_line(prompt, out, brands)
     text, rule = strip_text(prompt), rule_predict(prompt)
-    if certain(rule, names, text) and printed_names(composition(text)[0], table) <= {s["name"] for s in rule["salts"]}:
+    amounts = lambda o: {s["name"]: (s["strength"], s["unit"]) for s in o["salts"]}
+    two_ways = out and out["decision"] == "resolved" and amounts(out) != amounts(rule) and set(amounts(out)) == set(amounts(rule))  # "2.5% w/w" and "2.5 g in 100 ml"
+    if not two_ways and certain(rule, names, text) and printed_names(composition(text)[0], table) <= {s["name"] for s in rule["salts"]}:
         # a clean label: the rules read it, and the model only settles which of several printed forms is meant and the release
         # ("Batch CR-2311" is no release; a release that the product lines print is put back in `repair_label`)
         read = out if out and out["decision"] == "resolved" else rule
         out = {**rule, "release": read["release"], "form": read["form"] if read["form"] in printed_forms(text) else rule["form"]}
-    elif out and out["reason"] == "unreadable":
-        out = stated(text, names) or out
-    return repair_label(out, names, table, text)
+    out, plain = repair_label(out, names, table, text), stated(text, names)
+    if out and (out["reason"] == "unreadable" or out["salts"] and not any(stands_roughly(s["name"], text) for s in out["salts"])):
+        out = repair_label(plain, names, table, text) or make_output("refuse", "unreadable")  # no ingredient of the answer is printed: the model read something else
+    return out
