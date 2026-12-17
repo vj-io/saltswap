@@ -1,4 +1,4 @@
-"""SaltSwap demo: label text -> composition JSON from the model -> prices from the ledger.
+"""SaltSwap demo: label text -> composition JSON from the model -> checks against the label -> prices from the ledger.
 
 Nothing a visitor types is stored or logged. Cached mode needs no GPU.
 """
@@ -10,10 +10,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts"), str(ROOT / "app")]
 import look  # noqa: E402
+from saltswap.checked import checked2, known_names, lookup_names, parsed  # noqa: E402
 from saltswap.kb import KB  # noqa: E402
 from saltswap.ledger import lookup  # noqa: E402
 from saltswap.prompts import strip_prompt, strip_text  # noqa: E402
-from saltswap.schema import extract_json, validate  # noqa: E402
 
 REAL_KB, CACHE = ROOT / "data/kb/kb.json", ROOT / "app/cached_examples.json"
 ADAPTER = os.environ.get("SALTSWAP_ADAPTER")
@@ -36,10 +36,11 @@ def notice(kb, real):
             f"medicine. {prices} What you paste here is not stored.")
 
 
-def ledger_view(kb, raw):
-    """HTML for the answer panel. Anything but a valid resolved answer gives no suggestion."""
-    out = extract_json(raw or "")
-    if out is None or validate(out):
+def ledger_view(kb, prompt, raw):
+    """HTML for the answer panel: the model's answer after the checks. Anything but a valid resolved answer gives no suggestion."""
+    names = known_names(kb)
+    out = checked2(prompt, parsed(raw or ""), names, lookup_names(names))
+    if out is None:
         return look.refusal(WHY[None])
     if out["decision"] != "resolved":
         return look.refusal(WHY.get(out["reason"], out["reason"].replace("_", " ")))
@@ -61,7 +62,7 @@ def main():
         raw = generate(*live, [[{"role": "user", "content": prompt}]])[0] if live else hit.get("saltswap")
         if raw is None:
             return "", "", '<p class="ss">This page runs on saved answers. Pick one of the examples.</p>'
-        return raw, hit.get("base", "No saved base-model answer for this text."), ledger_view(kb, raw)
+        return raw, hit.get("base", "No saved base-model answer for this text."), ledger_view(kb, prompt, raw)
 
     font = gr.themes.GoogleFont
     theme = gr.themes.Base(primary_hue="teal", neutral_hue="stone", text_size="lg", radius_size="lg",
@@ -80,7 +81,7 @@ def main():
         go = gr.Button("Read label", variant="primary", size="lg")
         panel = gr.HTML(padding=False)
         examples = gr.Column()
-        with gr.Accordion("What each model returned", open=False), gr.Row():
+        with gr.Accordion("What each model returned, before the checks", open=False), gr.Row():
             tuned = gr.Textbox(label="SaltSwap", lines=6)
             base = gr.Textbox(label="Base model, given six worked examples", lines=6)
         if cache:
