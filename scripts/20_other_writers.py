@@ -11,6 +11,7 @@ import json
 import random
 import re
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -75,6 +76,11 @@ def line_ask(row, name, rng, open_question=False):
                                  if open_question else "") + "Write only that one line, nothing else."), hand, "written"
 
 
+def contradicts(text, o):
+    """The text gives a volume ("each ml contains 200 mg") that the product's own data does not have."""
+    return o["per"] is None and o["form"] in ("injection", "powder") and bool(re.search(r"\b(?:each|per)\s+(?:\d+(?:\.\d+)?\s*)?m[l1]\b", text, re.I))
+
+
 def kept(row, text, name, o, missing=None):
     """Code check, separate from the checks under test: numbers present, names recognisable."""
     flat = re.sub(r"[^a-z0-9]", "", text.lower())
@@ -84,7 +90,7 @@ def kept(row, text, name, o, missing=None):
         w = re.sub(r"[^a-z0-9]", "", word.lower())
         return any(difflib.SequenceMatcher(None, w, flat[i:i + len(w)]).ratio() >= 0.75 for i in range(max(1, len(flat) - len(w) + 1)))
     if row["task"] == "strip":
-        return all(near(s["name"]) and bool({s["strength"], s["strength"] / 1000, s["strength"] * 1000} & nums) == (s["name"] != missing)
+        return not contradicts(text, o) and all(near(s["name"]) and bool({s["strength"], s["strength"] / 1000, s["strength"] * 1000} & nums) == (s["name"] != missing)
                    for s in o["salts"])
     if row["meta"]["kind"] == "ambiguous_product" and len(re.findall(r"\d+(?:\.\d+)?\s*(?:mg|mcg|ml|g)\b", text, re.I)) > 0:
         return False
@@ -103,6 +109,7 @@ def main():
     p.add_argument("--judge", choices=PRICE, default="deepseek-v4.1-flash-1017")
     p.add_argument("--workers", type=int, default=24)
     p.add_argument("--batch", type=int, default=8, help="rows in one call; the platform limits calls, not tokens")
+    p.add_argument("--per-minute", type=float, default=30, help="calls started a minute; the account's limit is about 35 and refused calls count")
     p.add_argument("--out", required=True, help="prefix; writes _dev.jsonl and _test.jsonl, or with --whole .jsonl; and _report.json")
     a = p.parse_args()
     if Path(a.out + "_test.jsonl").exists() or Path(a.out + ".jsonl").exists():
@@ -118,8 +125,17 @@ def main():
         rows = [r for r in gen.generate(a.rows * 2, "dev", exclude=seen) if r["meta"]["kind"] in ("resolved", "no_candidate_match")][:a.rows]
     generic = {"ja:" + g["drug_code"]: g for g in kb.generics}
 
+    c, gate, slot = c.with_options(max_retries=0), threading.Lock(), [time.time()]
+
+    def my_turn():
+        with gate:
+            slot[0] = max(slot[0], time.time()) + 60 / a.per_minute
+            wait = slot[0] - time.time()
+        time.sleep(wait)
+
     def say(model, text, limit=4000):
-        for attempt in range(6):
+        for attempt in range(8):
+            my_turn()
             if spent[0] >= a.max_credits:
                 return None
             try:
@@ -129,7 +145,7 @@ def main():
                 return (r["choices"][0]["message"]["content"] or "").split("</think>")[-1].strip().strip("`").strip()
             except Exception as e:  # provider errors leave the row out; they are counted in the report
                 error = e
-                time.sleep(5 * 2 ** attempt)
+                time.sleep(5)
         print("failed:", model, type(error).__name__, str(error)[:120], flush=True)
         return None
 
@@ -178,7 +194,7 @@ def main():
         asks = [prepare(r, r2) for r, _, r2 in batch]
         texts = parts(say(writer, f"Here are {len(batch)} separate writing tasks. Start each answer with its own heading line, === 1 ===, === 2 === and so on, "
                           "and write nothing else between them. Make each one different in layout.\n\n"
-                          + "\n\n".join(f"=== {i} ===\n{q}" for i, (q, _) in enumerate(asks, 1)), 16000), len(batch))
+                          + "\n\n".join(f"=== {i} ===\n{q}" for i, (q, _) in enumerate(asks, 1)), 30000), len(batch))
         for i, (row, text, (_, f)) in enumerate(zip(rows_, texts, asks)):
             why[i] = "no answer" if not text else "facts lost" if row["meta"]["kind"] != "not_a_medicine" and not kept(row, text, f["name"], f["o"], f["missing"]) else None
         ask = [i for i, w in enumerate(why) if w is None]

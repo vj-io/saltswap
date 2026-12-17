@@ -498,6 +498,9 @@ def test_39_lines_as_other_people_write_them():
     pyne = ("Pyne 25mg Tablet", "Pyne 50mg Tablet")
     for line in ("Tab. Pyne 25mg - 1 tab HS, 7 days tak lene.", "Rx: Pyne 25 Tab — take one tablet at bedtime", "pyne 25mg tabe hs x 7 dys"):
         assert ask(line, *pyne) == "C1", line
+    for line in ("TDS x 15 d \u2014 Pyne 25 mg Tab.", "Take one Pyne 25mg Tablet by mouth, once daily", "pyne 25mg tablt - 1 morning 1 night"):
+        assert ask(line, *pyne) == "C1", line
+    assert ask("Tab. Lotin 10mg HS", "Lotin 20mg Tablet", "Lotin 10mg Tablet") == "C2"  # Lotin is not a lotion
     assert ask("Pyne Tab - 1 tab HS", *pyne) == "ambiguous_product"
     assert ask("Pyne 100mg Tab HS", *pyne) == "no_candidate_match"
     assert ask("Inj Pyne 25mg HS", *pyne) == "no_candidate_match"  # no injection is listed

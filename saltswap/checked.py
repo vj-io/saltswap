@@ -81,19 +81,32 @@ def _name_words(text):
     return "".join(w for w in words if w not in VARIANTS), {w for w in words if w in VARIANTS}
 
 
-_LEAD = re.compile(r"^\s*(?:(?:rx(?![a-z])|r/|℞|\d\s*[.)])\s*[:.-]?\s*)+", re.I)
-_LINE_FORM = re.compile(r"\b(tab(?:let|l|e)?s?|tb|cap(?:sule)?s?|syp|syr(?:up)?|susp(?:ension)?|inj(?:ection|c)?|crm|cream|oint(?:ment|t)?|gel|powder|"
+# what may stand before the name: "Rx:", "1)", "Take one", or the dose itself ("TDS x 15 d - Zemiglo 50mg Tab")
+_LEAD = re.compile(r"^\s*(?:(?:rx(?![a-z])|r/|℞|\d\s*[.)]|take\s+(?:one|1|a)\b|(?:od|bd|tds|hs|sos)\b(?=[^a-z]*[x×–—:-])|[01]\s?-\s?[01]\s?-\s?[01]\b|"
+                   r"[x×]?\s*\d+\s*(?:days?|din|d)\b(?=\s*[–—:-]))\s*[:.·–—-]*\s*)+", re.I)
+_FORM_SPELLINGS = ("tablet", "tablets", "capsule", "capsules", "injection", "suspension", "ointment", "powder", "cream", "syrup", "drops", "lotion")
+_LINE_FORM = re.compile(r"\b(tab(?:let|l|e)?s?|tb|cap(?:sule)?s?|syp|syr(?:up)?|susp(?:ension)?|inj(?:ection|c)?|crm|cream|oint(?:ment|t)?|gel|pow(?:der)?|"
                         r"lot(?:ion)?|(?:eye)?drps?|(?:eye)?drops?)\b\.?", re.I)
 _FORM_OF = {"tab": "tablet", "cap": "capsule", "syp": "syrup", "syr": "syrup", "sus": "suspension", "inj": "injection", "crm": "cream",
             "cre": "cream", "oin": "ointment", "gel": "gel", "drp": "drops", "dro": "drops", "eye": "drops", "tb": "tablet", "lot": "lotion", "pow": "powder"}
 # where the name of the medicine ends and the instructions begin, when no dose word has come first
-_ORDER = re.compile(r"\s[-–—]+(?=\s|$)|\s[-–—](?=\d)|[-–—]+\s|[:(,;—–×।]|\bx\s*\d|\b[01]\s*x\s*[01]\s*x\s*[01]\b|(?<!powder)\s(?:for|take|apply|instil|give)\b|"
-                    r"\b(?:1|one|ek|half|½)\s+(?:tab|cap|drop|goli|spoon|puff)|\d+\s*(?:/7\b|days?\b|din\b(?!\s+me))", re.I)
+_ORDER = re.compile(r"\s[-–—]+(?=\s|$)|\s[-–—](?=\d)|[-–—]+\s|[:(,;—–×।·]|\bsig\b|\bby mouth\b|\bx\s*\d|\b[01]\s*x\s*[01]\s*x\s*[01]\b|(?<!powder)\s(?:for|take|apply|instil|give)\b|"
+                    r"\b(?:1|one|ek|half|½)\s+(?:tab|cap|drop|goli|spoon|puff|morning|night|subah|shaam|sham|raat)|\d+\s*(?:/7\b|days?\b|din\b(?!\s+me))", re.I)
+
+
+def form_word(word):
+    """A dosage form written with a slip ("tablt", "Injecton", "Tbl") as the form; any other word unchanged."""
+    w = word.lower()
+    if w in ("tbl", "tbls", "tblt"):
+        return "Tablet"
+    return next((f for f in _FORM_SPELLINGS if f[0] == w[0] and len(w) > 4 and 0 < _edits(w, f, 2) <= (2 if len(f) > 6 else 1)), word)
 
 
 def written(line, names=()):
     """The medicine as the line writes it, up to the dose or the instructions. `names`: the products it may be."""
     text = _LEAD.sub("", fold_digits(line or ""))
+    named = lambda m: re.search(r"[A-Za-z]{3}", _PREFIX.sub("", text[:m.start()]))  # the brand comes first: "Tab. Lotin" is not a lotion
+    text = re.sub(r"(?<=\s)[A-Za-z]{3,}", lambda m: form_word(m.group()) if named(m) else m.group(), text)
     od = re.compile(r"(?<=[\s-])od\b", re.I)
     dose = od.sub("__", text, count=1) if any(od.search(n) for n in names) else text  # "Sulpidon OD 400mg" is a name
     ends = [m.start() for m in (_find_freq(dose)[1], _ORDER.search(text, 2)) if m and m.start() > 2]
@@ -239,7 +252,8 @@ def repair_label(out, names, table, text):
         # one name that is not printed, one printed name that is missing
         salts = [{**s, "name": next(iter(left))} if s is odd[0] else s for s in salts]
     for i, s in enumerate(salts):
-        printed = printed_strength(at[0]) if len(at := stands(s["name"], kept)) == 1 else None
+        alone = len(at := stands(s["name"], kept)) == 1 and not any(stands(o["name"], at) for o in salts if o is not s)
+        printed = printed_strength(at[0]) if alone else None  # a part that holds two ingredients has two strengths
         if printed:
             salts[i] = {**s, "strength": printed[0]}
     for c in kept:
