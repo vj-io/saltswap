@@ -458,3 +458,8 @@ the checks read only the prompt and the model's answer.
 **What that 100% does not show.** The check that picks the product on a line uses the same rule (`pin`, `name_variants`) that the
 generator used to write the key. On lines it therefore measures "applies our rule without a mistake", not "reads any doctor". And all text
 here comes from one generator. Next: rows written by other models from held-out products, half to learn from, half scored once.
+
+**A hundred times larger model on the same rows (5.1 credits).** `qwen3.5-397b`, hosted by Adaption, with the same six worked examples and the output format, on the
+first 500 rows of `dev2`: 94.2% [91.8, 95.9] safe, 2.8% unsafe. E on the same rows: 97.6%, 1.4%. E minus it +3.4 points [1.2, 5.6]; unsafe -1.4
+[-3.2, 0.2], not separated. With checks 2 it gets 99.8%, so the checks work with any capable reader. B is level with it (+0.6 [-1.6, 3.0]).
+Two of the 500 calls failed at the provider (rate limit, timeout) and were asked again.
