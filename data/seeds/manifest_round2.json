@@ -28,5 +28,25 @@
     "ingredient_names": 1413,
     "prompts_avoided": 21400,
     "sha256": "9fd3d31e5ef611eab5c5114c2deb11a462a647318abd1644b810782e5f7ad189"
+  },
+  "train4": {
+    "part": "train",
+    "rows": 20000,
+    "seed": 17,
+    "spread": 0.5,
+    "generator": "1.3.0",
+    "ingredient_names": 1464,
+    "prompts_avoided": 34400,
+    "sha256": "ed8782e1805c63a1806136abc5d3667286328347e09720d049bd0e487b2b6a9b"
+  },
+  "tune": {
+    "part": "train",
+    "rows": 4000,
+    "seed": 23,
+    "spread": 0.0,
+    "generator": "1.4.0",
+    "ingredient_names": 591,
+    "prompts_avoided": 54400,
+    "sha256": "321ee0046b0e933a0db2278e2bf88323e69b8ff0d96e712714bf9dd04bf9b405"
   }
 }

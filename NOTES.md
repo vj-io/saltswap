@@ -379,8 +379,36 @@ The clean-label check was tightened on training rows before any dev2 score: the 
 listed ingredient may stand in the composition, and the volume must come from the opening line. On the training labels it
 reads 3,731 rows and gets 3 wrong (seeds_train 1 of 571, train2 2 of 3,160); the other half of the labels stay with the model.
 
-**Amendment to the rule, 17 December, 05:45 IST, before any model score on `dev2` was seen.** The person raised the target to
+**Amendment to the rule, 17 December, 05:43 IST, before any model score on `dev2` was seen.** The person raised the target to
 99.95%. A test of 1,500 rows cannot show that (one mistake is 99.93%), so the second test set will hold 6,000 rows, same part,
 same mix, same seed 4007. The rules and the chosen system (model alone and model + checks) are scored on all 6,000; B and the
 base model with examples on its first 1,500, because of GPU time, and compared with the others on those same rows. Points 1
 to 3, 5 and 6 stand. The target is an aim, not a condition: the number is reported as it comes out.
+
+**Round 2, first scores on `dev2` (05:50 IST).** Model alone: B 95.6% safe, 3.7% unsafe; A 92.7%, 5.1%. B had 98.0% on the
+300 rows of `dev`, so that set was kind to it; 95.6% agrees with its 95.3% on the first test. All of B's and A's
+mistakes on `dev2` were then read, so `dev2` can no longer judge checks written after that.
+
+**Faults found in our own answer key (06:05 IST).** They cap any reader below 99.95%, so they are fixed at the source and
+the generator is 1.4.1. No test row was read, and nothing in the scorer, gate or match key changed.
+
+1. 24 of 1,580 generic products carry a brand, form or unit word inside an ingredient name ("clonazepam mouth
+   dissolving", "janaushadhi footcare urea"). They make no rows any more (`clean_names`, test 32). 2 of 1,500 `dev2` rows had one.
+2. A strength written "200 mg/125 mg" could lose its 200 and leave "mg/125 mg" on the line, while the answer said the
+   strength was missing (test 33). 2 of 814 `dev2` prescription rows had it.
+
+Existing sets keep their rows. The frozen first test set is untouched and may hold both faults.
+
+**Checks, version 2** (`checked2`, tests 34 and 35), written after reading `dev2` and tuned on `tune` only (4,000 training-side
+rows, seed 23, never trained on): a misread ingredient name becomes the one listed name that looks the same to a scanner,
+and rule R6 (resolve only when one product is left) is applied in code. **How it is judged, written before the rows exist:**
+a fresh practice set `dev3`, 3,000 rows, held-out side, original mix, generator 1.4.1, seed 3011. Models alone are still ranked
+on `dev2`. The final system (model + checks 2) must beat B alone on `dev3` with a paired 95% interval above zero. If `dev3`
+mistakes lead to a version 3, that version needs its own fresh set. "Rules + checks 2 with no model" is reported beside it, to show what
+the model itself adds. The second test set uses generator 1.4.1 and stays at 6,000 rows, seed 4007.
+
+**Adaptive Data preference pairs, 60-row trial (1 credit).** The platform writes both answers. 0 of 60 "chosen" answers were right
+or in our format; the first one says 5 mg for a 10 mg label. Alignment training on such pairs would teach wrong strengths, so it is not used.
+
+**Reworded instructions.** The label gate compares the label text, the line, the numbers and the candidates. A reworded instruction changes
+none of them, so the gate cannot refuse one by construction (0 of 5,299 refused). That is not evidence that the wordings are good.

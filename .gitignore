@@ -11,3 +11,5 @@ runs/*/adapter/
 release/
 data/adapted/*
 !data/adapted/*.gate_report.json
+data/seeds/train[3-9]*
+data/seeds/train*.csv

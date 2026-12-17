@@ -49,3 +49,8 @@
 {"at": "2026-12-17T00:06:58+00:00", "event": "spend", "kind": "chat_completions", "credits_from_usage": 0.0566, "out": "data/adapted/wording_bank.json", "wordings": {"strip": 208, "rx": 184}}
 {"at": "2026-12-17T00:08:40+00:00", "event": "finished", "kind": "autoscientist", "name": "D_wide", "run_id": "ca1255a8-a9f2-44c0-9520-4662b9bfd846", "status": "succeeded", "best_win_rate": 0.5571, "error": null}
 {"at": "2026-12-17T00:11:47+00:00", "event": "finished", "kind": "autoscientist", "name": "E_wide_gated", "run_id": "c7859969-e275-43a3-b9ce-833df442751c", "status": "succeeded", "best_win_rate": 0.5197, "error": null}
+{"at": "2026-12-17T00:18:05+00:00", "event": "upload", "dataset_id": "feb073f5-97e4-47f9-b6ff-e603e9fa2543", "file": "data/adapted/mix_h.upload.jsonl", "name": "saltswap-H_mix"}
+{"at": "2026-12-17T00:18:12+00:00", "event": "ingested", "dataset_id": "feb073f5-97e4-47f9-b6ff-e603e9fa2543", "rows": 54511}
+{"at": "2026-12-17T00:18:28+00:00", "event": "finished", "kind": "adaptive_data", "dataset_id": "56ca3894-8553-476a-b56b-8935328701d1", "status": "succeeded", "rows": 13000}
+{"at": "2026-12-17T00:26:32+00:00", "event": "upload", "dataset_id": "8a7a1b21-b170-4bad-b313-753f47cd0afd", "file": "data/adapted/mix_size.upload.jsonl", "name": "saltswap-H_size"}
+{"at": "2026-12-17T00:26:38+00:00", "event": "ingested", "dataset_id": "8a7a1b21-b170-4bad-b313-753f47cd0afd", "rows": 49000}

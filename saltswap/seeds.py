@@ -13,7 +13,7 @@ from .prompts import rx_prompt, strip_prompt
 from .retrieve import letters
 from .schema import dumps, make_output, output_key
 
-GENERATOR_VERSION = "1.3.0"
+GENERATOR_VERSION = "1.4.1"
 SPLIT_SALT = "saltswap-v1"
 SMUDGE = "#~▒?"
 
@@ -74,6 +74,7 @@ VARIANTS = {"sr", "er", "xr", "cr", "mr", "pr", "xl", "dt", "md", "duo", "forte"
 _FORM_WORDS = re.compile(r"\b(?:tablets?|capsules?|syrups?|suspensions?|injections?|drops?|creams?|"
                          r"ointments?|gels?|lotions?|inhalers?)\b", re.I)
 _NAME_NUMBER = re.compile(r"(?<![A-Za-z\d.])\d+(?:\.\d+)?")
+_STRENGTH_WORD = re.compile(r"\d|(?:mg|mcg|gm|g|ml|iu)(?:/|$)", re.I)  # "200 mg/125 mg" leaves the line whole, not just its 200
 PREFIXES = {
     "tablet": ["Tab", "Tab.", "T.", "TAB"], "capsule": ["Cap", "Cap.", "C."],
     "syrup": ["Syp", "Syp.", "Syr"], "suspension": ["Syp", "Susp", "Susp."],
@@ -155,10 +156,19 @@ def similar(a, b):
     return SequenceMatcher(None, a, b).ratio()
 
 
+_NOT_A_NAME = re.compile(r"\b(?:janaushadhi|combipack|powder|dusting|inhalation|mouth|sustained|extended|rela?e?ase|or|mg|mcg|ml)\b")
+
+
+def clean_names(p):
+    """False when a source list glued a brand, form or unit word to an ingredient ("clonazepam mouth dissolving"):
+    the answer key would be wrong, so such a product makes no row."""
+    return not any(_NOT_A_NAME.search(s["name"]) for s in p["salts"])
+
+
 def _usable(b):
     """Products whose printed name states what the label must say."""
     name = b["name"]
-    return (not b["discontinued"] and b["form"] != "other" and len(name) <= 45
+    return (not b["discontinued"] and b["form"] != "other" and len(name) <= 45 and clean_names(b)
             and "|" not in name + b["manufacturer"] + b["composition_text"]
             and re.fullmatch(r"[A-Za-z][\w .&'+/-]*", name) is not None
             and detect_form(name) == b["form"] and detect_release(name) == b["release"]
@@ -185,7 +195,7 @@ class Generator:
             self.allowed["test"].append(b)
             if part == "train":
                 self.allowed["train"].append(b)
-        for g in kb.generics:
+        for g in filter(clean_names, kb.generics):
             fam = "ja:" + g["drug_code"]
             part, sl = part_of(g["key"], fam, split_salt)
             self.slice_of[fam] = sl
@@ -450,7 +460,7 @@ class Generator:
         words = [w for w in _FORM_WORDS.sub(" ", target["name"]).split() if w.strip("-.")]
         keep_number = bool(name_numbers(target["name"])) and rng.random() < 0.65
         if not keep_number:
-            words = [w for w in words if not _NAME_NUMBER.match(w)] or words
+            words = [w for w in words if not _STRENGTH_WORD.match(w)] or words
             keep_number = any(_NAME_NUMBER.match(w) for w in words)
         token = " ".join(words)
         if "-" in token:

@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from saltswap.files import read_jsonl, write_jsonl, write_training_csv  # noqa: E402
+from saltswap.gate import check_seeded  # noqa: E402
 from saltswap.prompts import RX_INSTRUCTION, STRIP_INSTRUCTION, task_of  # noqa: E402
 
 BASE = {"strip": STRIP_INSTRUCTION, "rx": RX_INSTRUCTION}
@@ -33,8 +34,10 @@ def main():
                 count["held out"] += 1
                 continue
             if bank and rng.random() < a.share and BASE[task] in prompt:
-                prompt = prompt.replace(BASE[task], rng.choice(bank[task])["text"], 1)
-                count["reworded instruction"] += 1
+                new = prompt.replace(BASE[task], rng.choice(bank[task])["text"], 1)
+                reason = check_seeded(r, new)  # the same gate as Adaptive Data rows; a failed row keeps our wording
+                count["reworded instruction" if reason is None else f"rewording refused: {reason}"] += 1
+                prompt = prompt if reason else new
             if prompt in seen:
                 count["duplicate"] += 1
                 continue

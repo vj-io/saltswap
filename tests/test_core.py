@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT))
 
 from saltswap.baselines import parse_sig, rule_predict  # noqa: E402
 from saltswap.files import platform_rows  # noqa: E402
-from saltswap.checked import brand_fits, checked  # noqa: E402
+from saltswap.checked import brand_fits, checked, checked2, lookup_names, read_line  # noqa: E402
 from saltswap.gate import check_unseeded, reworded_line, run_gate  # noqa: E402
 from saltswap.kb import KB, brand_family, load_brands, load_columns, load_generics, units_in_pack  # noqa: E402
 from saltswap.ledger import lookup  # noqa: E402
@@ -22,7 +22,7 @@ from saltswap.normalize import SYNONYMS, canon_salt, parse_composition, parse_sa
 from saltswap.prompts import parse_candidates, rx_line, rx_prompt, strip_prompt  # noqa: E402
 from saltswap.retrieve import Retriever  # noqa: E402
 from saltswap.score import paired_bootstrap, score, wilson  # noqa: E402
-from saltswap.seeds import LABEL_FORMS, Generator, part_of  # noqa: E402
+from saltswap.seeds import LABEL_FORMS, Generator, clean_names, part_of  # noqa: E402
 from saltswap.schema import canonical_equal, dumps, extract_json, make_output, validate  # noqa: E402
 
 
@@ -405,3 +405,42 @@ def test_31_checked_answer():
     assert checked(clean, None, names)["salts"][0]["strength"] == 500
     unlisted = strip_prompt("Each tablet contains: Parasetanol IP 500 mg")
     assert checked(unlisted, None, names) is None  # not a listed name: the model's answer stands
+
+
+def test_32_faulty_source_names():
+    for name in ("clonazepam mouth dissolving", "janaushadhi footcare urea", "tranexamic acid mg", "metoprolol succinate extended-relase"):
+        assert not clean_names({"salts": [S("paracetamol", 1), S(name, 1)]}), name
+    for name in ("clonazepam", "oral rehydration salts", "progesterone natural micronized", "orlistat", "morphine"):
+        assert clean_names({"salts": [S(name, 1)]}), name
+
+
+def test_33_strength_leaves_the_line_whole(kb):
+    g = Generator(kb, 3)
+    for _ in range(200):
+        token, numbers = g._brand_token({"name": "Vecep 200 mg/125 mg Tablet", "family": "vecep"}, set())
+        assert numbers == {"200", "125"} and "200" in token or not numbers and not re.search(r"\d|mg", token, re.I), token
+
+
+def test_34_names_repaired_from_the_list():
+    names = {"aceclofenac", "paracetamol", "telmisartan", "arteether", "artemether"}
+    table = lookup_names(names)
+    def ask(comp, *salts):
+        out = make_output("resolved", salts=[S(*x) for x in salts], form="tablet", release="plain")
+        return [s["name"] for s in checked2(strip_prompt(f"Each tab1et contalns: {comp}"), out, names, table)["salts"]]
+    assert ask("Telrnisartan BP 40mg", ("telrnisartan", 40)) == ["telmisartan"]
+    assert ask("Accclofenac BP 100 mg, Paracetamol 325 mg", ("acclofenac", 100), ("paracetamol", 325)) == ["aceclofenac", "paracetamol"]
+    assert ask("Unlistedine 5 mg", ("unlistedine", 5)) == ["unlistedine"]  # nothing listed looks like it: left as read
+    assert ask("Arteether 5 mg", ("arteether", 5)) == ["arteether"]
+
+
+def test_35_rule_r6_in_code():
+    def cands(*names):
+        return [(f"C{i}", {"name": n, "manufacturer": "X", "composition_text": "Azithromycin (250mg)"}) for i, n in enumerate(names, 1)]
+    def ask(line, *names):
+        out = read_line(rx_prompt(line, cands(*names)), None)
+        return out["candidate_id"] or out["reason"]
+    assert ask("ZIMAC 250 HS", "Zimac 100mg Oral Suspension", "Zimac 250 Tablet", "Zimac 250mg Tablet") == "ambiguous_product"
+    assert ask("Cap Zimac BD", "Zimac 250mg Tablet", "Zimac 250mg Capsule") == "C2"
+    assert ask("Zimac 500 BD", "Zimac 250mg Tablet", "Azee 500 Tablet") == "no_candidate_match"
+    assert ask("Sulpidon OD 400mg BD", "Sulpidon OD 300mg Tablet", "Sulpidon OD 400mg Tablet") == "C2"
+    assert ask("Drops Trac Eye HS", "Trancodol LA Injection") == "no_candidate_match"
