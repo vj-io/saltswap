@@ -6,8 +6,8 @@ Mistakes on the 1,500 rows of `dev2` (814 prescription lines, 686 labels).
 
 | | Lines, alone | Labels, alone | Safe, alone | Lines, checked | Labels, checked |
 |---|---|---|---|---|---|
-| B: 3,000 rows | 45 | 21 | 95.6% | 0 | 4 |
-| D: 16,000 new rows | 27 | 13 | 97.3% | 0 | 0 |
+| B: 3,000 rows | 45 | 21 | 95.6% | 0 | 2 |
+| D: 16,000 new rows | 27 | 13 | 97.3% | 0 | 1 |
 | E: D plus 2,512 gated Adaptive Data rows | 17 | 12 | 98.1% | 0 | 1 |
 | H: 49,000 rows of ours | 7 | 5 | 99.2% | 0 | 0 |
 | K: H's and E's rows and 16,000 damaged labels | 7 | 3 | 99.3% | 0 | 0 |
