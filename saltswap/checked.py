@@ -444,6 +444,7 @@ def read_line(prompt, out, brands=None):
     """The line read by the rules, and once more when they and the model disagree: then only the words next to the model's product count
     (`plain_line`), and the model's answer stands when that reading gives it too."""
     line, cands = fold_digits(rx_line(prompt) or ""), parse_candidates(prompt)
+    line = re.sub(r"(?<!\S)[\doO](?:-[\doO]){2,3}(?!\S)", lambda m: m.group().replace("O", "0").replace("o", "0"), line)  # "1-O-1"
     read = read_strictly(prompt, line, out, brands)
     agree = lambda o: out is not None and (o["decision"], o["candidate_id"], o["reason"]) == (out["decision"], out["candidate_id"], out["reason"])
     if brands is None or out is None or out["reason"] == "not_a_medicine" or out["decision"] == "refuse":
@@ -512,6 +513,21 @@ def read_strictly(prompt, line, out, brands=None):
                                               salts=[{"name": "x", "strength": 1, "unit": "mg"}], sig=sig))
 
 
+_STATED = re.compile(r"^[ \t]*(?:composition|active ingredients?)[ \t]*:[ \t]*\n?[ \t]*([a-z][a-z \-]{3,60}?)[ \t]*(\d+(?:\.\d+)?)[ \t]*(mg|mcg|g)[ \t]*\.?[ \t]*$", re.I | re.M)
+
+
+def stated(text, names):
+    """The answer of a label that prints "Active ingredient: lorazepam 1 mg" and one form, tablet or capsule; None when anything else could be meant."""
+    found, forms = list({tuple(x.lower() for x in m) for m in _STATED.findall(fold_digits(text))}), printed_forms(text)
+    if len(found) != 1 or len(forms) != 1 or not forms <= {"tablet", "capsule"} or found[0][0] not in names:
+        return None
+    if len({(canon_number(n), u.lower()) for n, u in re.findall(r"(\d+(?:\.\d+)?)\s*(mg|mcg|g)(?![a-z])", fold_digits(text), re.I)}) != 1:
+        return None
+    if any(x.strip().lower() in names - {found[0][0]} for x in re.findall(r"^([a-z \-]{4,60}?)[ \t]*\d", text, re.I | re.M)):
+        return None  # a second ingredient on a line of its own
+    return make_output("resolved", form=forms.pop(), release="plain", salts=[{"name": found[0][0], "strength": canon_number(found[0][1]), "unit": found[0][2]}])
+
+
 def checked3(prompt, out, names, table, brands=None):
     """`checked` plus the two later checks; see NOTES.md."""
     if task_of(prompt) == "rx":
@@ -522,4 +538,6 @@ def checked3(prompt, out, names, table, brands=None):
         # ("Batch CR-2311" is no release; a release that the product lines print is put back in `repair_label`)
         read = out if out and out["decision"] == "resolved" else rule
         out = {**rule, "release": read["release"], "form": read["form"] if read["form"] in printed_forms(text) else rule["form"]}
+    elif out and out["reason"] == "unreadable":
+        out = stated(text, names) or out
     return repair_label(out, names, table, text)

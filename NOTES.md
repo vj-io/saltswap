@@ -590,3 +590,8 @@ Right labels spoiled, checks 5 and 6: train3_gated 32 and 11 of 6,121; train4_ga
 **Shared row ids in the locked outside test, found 14:28 IST, before any of it was scored.** `wtestA` and `wtestB` came from two calls of the same script and share 94 row ids; `other_test` shares more. A prediction file keeps one answer per id,
 so a score over the joined file would have mixed answers. Every locked outside row now carries its set's letter before its id; text and answers are untouched. The two fixed systems (base model with examples, first version)
 had already run on these rows. Both rows of a shared id are left out of their outside table (188 of 1,951 rows). The practice sets and `test2` have no shared ids.
+
+**Checks 6, two more rules, 15:30 IST.** Found in the practice mistakes of N and Q, each with a test (47). (1) A dose typed with the letter O ("1-O-1") is a dose. (2) When the model calls a label unreadable, but the label states
+"Composition:" or "Active ingredient:", one known name, one strength and one form (tablet or capsule), the label is read as printed. Control: "unreadable" was given as the model's answer to all 17,207 labels of the training and practice sets;
+the code answered 4,605 of them and 4,599 answers match the key (5 of the 6 others were already possible through the clean-label rule).
+Practice, 2,987 rows, wrong alone and with checks: N 21 and 2; P 24 and 3; Q 23 and 3; average of N, P and Q 23 and 3; K 43 and 4. These rows shaped the checks, so the final figure must come from the locked sets.

@@ -619,3 +619,18 @@ def test_46_ph_for_f_and_swapped_neighbours_are_slips():
     assert brand_fits("Pheliz 10mg tab hs", "Feliz 10mg Tablet", brands) == "slip"
     assert brand_fits("Venofer Inj HS", "Venover 500mg Injection", brands) is None  # a listed brand of its own
     assert plain_line("haolderm applied 1-1-1", "Haloderm Cream", brands) == "haolderm"
+
+
+def test_47_a_dose_with_the_letter_o_and_a_plainly_stated_label():
+    from saltswap.checked import checked3, read_line, stated
+    from saltswap.prompts import rx_prompt
+    from saltswap.schema import make_output
+    cands = [(f"C{i + 1}", {"name": n, "manufacturer": "X", "composition_text": "Azithromycin (250mg)"}) for i, n in enumerate(("Dakazit 250 Tablet", "Dakazit 500 Tablet"))]
+    asks = make_output("needs_clarification", "ambiguous_product", sig={"freq": "1-0-1", "days": 5})
+    assert read_line(rx_prompt("Dakazit 1-O-1 for 5 days", cands), asks, {"dakazit"})["reason"] == "ambiguous_product"
+    names = {"lorazepam"}
+    assert stated("Oratric\nTABLET\nACTIVE INGREDIENT: LORAZEPAM 1MG\nMRP: 45", names)["salts"] == [{"name": "lorazepam", "strength": 1, "unit": "mg"}]
+    assert stated("TABLET\nCOMPOSITION: LORAZEPAM 1MG\nSertraline 50 mg", names) is None  # a second strength
+    assert stated("TABLET\nCOMPOSITION:\nLORAZEPAM 1MG\nSERTRALINE 1MG", names | {"sertraline"}) is None  # a second ingredient
+    assert stated("INJECTION\nCOMPOSITION: LORAZEPAM 1MG", names) is None  # the volume is not settled
+    assert stated("TABLET\nCOMPOSITION: LOR?ZEPAM 1MG", names) is None  # damaged
