@@ -4,8 +4,8 @@ The same medicine is sold under many names at very different prices. The hard pa
 prescription line actually says.
 
 SaltSwap is a small open model (a LoRA for Qwen3.5-4B) that reads messy Indian medicine text and returns the exact
-composition as JSON, or declines. A ledger in plain code then looks for the same composition on the Jan Aushadhi list.
-The model never states a price.
+composition as JSON, or declines. Code checks hold the answer against the text. A ledger in plain code then looks for
+the same composition on the Jan Aushadhi list. The model never states a price.
 
 > Information only, not medical advice. Check with your doctor or pharmacist before changing any medicine. Prices come
 > from public lists dated 2026-12-16 and may have changed.
@@ -13,37 +13,68 @@ The model never states a price.
 **Links:** model [Hugging Face](https://huggingface.co/webov/saltswap-4b) · [Kaggle](https://www.kaggle.com/models/vaibhav2105/saltswap-4b) ·
 data and benchmark [Hugging Face](https://huggingface.co/datasets/webov/saltswap-instruct) ·
 [reproduction notebook](https://www.kaggle.com/code/vaibhav2105/saltswap-reproduce) ·
-[86-second film](https://github.com/vj-io/saltswap/releases/tag/v1.0)
+[film](https://github.com/vj-io/saltswap/releases/tag/v2.0)
 
 ## Results
 
-Frozen test set, 600 rows from brands and compositions held out of training. Percent with Wilson 95% intervals.
+Final test: 6,000 new generated rows about products held out of training; the composition is new as well in 2,374 of them. It was locked before any
+system answered it, and scored once. Percent with Wilson 95% intervals.
 
-| System | Safe accuracy | Unsafe error | Schema valid | Exact composition | Right candidate | Refusal precision | Refusal recall | Same generic | Missing |
-|---|---|---|---|---|---|---|---|---|---|
-| rules | 86.3 [83.4, 88.9] | 6.5 [4.8, 8.8] | 98.7 [97.4, 99.3] | 84.7 [81.1, 87.7] | 98.8 [96.6, 99.6] | 80.7 [74.0, 86.1] | 94.9 [89.8, 97.5] | 79.1 [73.5, 83.9] | 0 |
-| base_zero | 30.3 [26.8, 34.1] | 4.0 [2.7, 5.9] | 49.5 [45.5, 53.5] | 32.6 [28.5, 37.0] | 21.3 [16.8, 26.7] | 56.1 [47.3, 64.6] | 50.4 [42.1, 58.6] | 32.3 [26.7, 38.6] | 0 |
-| base_few | 72.5 [68.8, 75.9] | 9.7 [7.6, 12.3] | 93.5 [91.2, 95.2] | 76.7 [72.6, 80.3] | 75.6 [70.0, 80.4] | 66.2 [58.3, 73.3] | 71.5 [63.5, 78.4] | 77.4 [71.7, 82.3] | 0 |
-| saltswap_ungated | 92.7 [90.3, 94.5] | 5.5 [3.9, 7.6] | 99.8 [99.1, 100.0] | 94.6 [92.2, 96.3] | 97.7 [95.0, 98.9] | 95.3 [90.2, 97.9] | 89.8 [83.6, 93.8] | 94.5 [90.8, 96.7] | 0 |
-| saltswap_gated | 93.2 [90.9, 94.9] | 3.8 [2.6, 5.7] | 99.8 [99.1, 100.0] | 93.3 [90.7, 95.2] | 94.2 [90.6, 96.4] | 88.3 [82.0, 92.5] | 93.4 [88.0, 96.5] | 91.9 [87.7, 94.8] | 0 |
-| saltswap | 95.3 [93.3, 96.8] | 4.0 [2.7, 5.9] | 100.0 [99.4, 100.0] | 95.7 [93.4, 97.2] | 97.3 [94.5, 98.7] | 97.0 [92.6, 98.8] | 94.9 [89.8, 97.5] | 96.6 [93.4, 98.3] | 0 |
+| System | Safe accuracy | Unsafe error | Rows wrong |
+|---|---|---|---|
+| **SaltSwap-4B + checks** | 99.92 [99.81, 99.96] | 0.02 [0.00, 0.09] | 5 of 6,000 |
+| SaltSwap-4B, model alone | 99.37 [99.13, 99.54] | 0.28 [0.18, 0.45] | 38 of 6,000 |
+| Rules + checks, no model | 96.15 [95.63, 96.61] | 0.47 [0.32, 0.67] | 231 of 6,000 |
+| Rules alone | 87.08 [86.21, 87.91] | 5.33 [4.79, 5.93] | 775 of 6,000 |
 
-`saltswap` is the released model. `saltswap_gated` and `saltswap_ungated` add Adaptive Data rows with and without the gate.
-`base_zero` is the base model given the output format, `base_few` the base model given six solved examples, `rules` plain code.
+**This is the second final test.** The first one was scored with the previous version of the checks. Then the checks were changed on practice rows only, and new test rows were written and locked:
+
+| First final test | Safe accuracy | Unsafe error | Rows wrong |
+|---|---|---|---|
+| Generated rows, previous checks | 99.88 [99.76, 99.94] | 0.05 [0.02, 0.15] | 7 of 6,000 |
+| Generated rows, released checks | 99.88 [99.76, 99.94] | 0.05 [0.02, 0.15] | 7 of 6,000 |
+| Generated rows, model alone | 99.35 [99.11, 99.52] | 0.23 [0.14, 0.39] | 39 of 6,000 |
+| Outside rows, previous checks | 98.75 [98.22, 99.13] | 0.77 [0.49, 1.22] | 29 of 2,327 |
+| Outside rows, released checks | 98.75 [98.22, 99.13] | 0.77 [0.49, 1.22] | 29 of 2,327 |
+| Outside rows, model alone | 98.45 [97.87, 98.88] | 1.12 [0.76, 1.63] | 36 of 2,327 |
+
+On the final test the new checks are no better than the previous ones: 5 and 5 generated rows wrong, 19 and 18 outside rows wrong.
+
+The first 1,500 rows of that first final test were also given to the first version and to the base model:
+
+| System | Safe accuracy | Unsafe error | Rows wrong |
+|---|---|---|---|
+| SaltSwap-4B, model alone | 99.20 [98.61, 99.54] | 0.27 [0.10, 0.68] | 12 of 1,500 |
+| First version, model alone | 95.40 [94.22, 96.35] | 3.33 [2.54, 4.37] | 69 of 1,500 |
+| Qwen3.5-4B with six worked examples | 73.33 [71.04, 75.51] | 8.87 [7.53, 10.41] | 400 of 1,500 |
 
 Safe accuracy: the decision is right and, when an answer is due, the composition is exactly right. Unsafe error: the
-model named a composition when it was wrong or should have declined.
+system named a composition when it was wrong or should have declined.
 
-**Where plain code is better.** On prescription lines the rules score 97.1% and the model 94.2% (difference 2.9 points, interval
-0.0 to 5.8), and the model makes more confident mistakes there (17 of 345 rows against 3). On strip labels the model scores
-96.9% and the rules 71.8%. Use the rules reader in the code repository for prescription lines and the model for labels. The
-practice set had pointed the other way on prescription lines, so no combined system was planned or scored.
+**Text our generator did not write.** Other language models wrote labels and lines for held-out products, and one more
+model checked them. These rows were locked too, and scored once.
+
+| System | Safe accuracy | Unsafe error | Rows wrong |
+|---|---|---|---|
+| **SaltSwap-4B + checks** | 99.18 [98.72, 99.47] | 0.48 [0.27, 0.85] | 19 of 2,308 |
+| SaltSwap-4B, model alone | 98.79 [98.25, 99.16] | 0.95 [0.63, 1.44] | 28 of 2,308 |
+| Rules + checks, no model | 68.11 [66.18, 69.98] | 0.91 [0.60, 1.39] | 736 of 2,308 |
+| Rules alone | 57.97 [55.95, 59.97] | 3.03 [2.41, 3.81] | 970 of 2,308 |
+
+**What to make of it**
+
+- "Model alone" is the adapter. "Model + checks" is the adapter with `saltswap/checked.py` around it. Use it with the checks.
+- On prescription lines the checks apply the same matching rule that wrote the answers of the generated test. There the score
+  shows that the rule is applied without a mistake, not that every doctor's writing is read. The second table is the fairer one.
+- The first version of this model scored 95.3% on an earlier 600-row test. That test and all its results stay in the data repository.
 
 ## How it works
 
 ```
 label or prescription line ──► SaltSwap-4B ──► {"decision": "resolved", "salts": [...], "form": ...}
                                                      │  or a refusal with a reason
+                                                     ▼
+                                  checks (code): the answer against the printed text and the ingredient list
                                                      ▼
                                   ledger (code): exact match on salt, strength, form and release
                                                      │
@@ -52,13 +83,37 @@ label or prescription line ──► SaltSwap-4B ──► {"decision": "resolve
 ```
 
 1. `saltswap/kb.py` parses two public lists into one knowledge base with an exact match key.
-2. `saltswap/seeds.py` writes prompts from it. Labels are exact by construction. Test brands and compositions never
-   appear in training.
-3. Adaptive Data rewords the training rows and translates part of them into Hindi, Tamil and Bangla.
+2. `saltswap/seeds.py` writes prompts from it. Every answer is known before its question is written. No test
+   product appears in training, and part of the compositions is held out too.
+3. Adaptive Data rewords training rows and translates part of them.
 4. `saltswap/gate.py` keeps a returned row only when its facts survived, and puts the known answer back.
-5. AutoScientist trains three models: on our own rows alone, with the gated rows added, and with the ungated rows added.
-   The dev set picks the release with `scripts/08_score.py`. It picked the first: **the released model contains no
-   Adaptive Data rows.**
+5. `scripts/20_other_writers.py` has other models write labels and lines, so that training and test do not share one style.
+6. AutoScientist trains the versions. Practice rows pick the release with `scripts/08_score.py`, by a rule written down first.
+7. `saltswap/checked.py` holds the model's answer against the text.
+
+## Versions trained
+
+| Run | What changed | Practice rows safe, model alone | with checks |
+|---|---|---|---|
+| B | 3,000 rows of our generator, the platform's default settings (first version) | 95.62% of 2,124 | 99.48% |
+| A | the same plus 2,511 rows from Adaptive Data that passed the gate | 92.96% of 1,747 | 98.97% |
+| C | the same plus 4,413 rows from Adaptive Data, no gate | 2.83% of 247 | 72.47% |
+| D | 16,000 new rows of our generator; from here rank 64 and learning rate 0.0002 | 96.22% of 1,747 | 99.48% |
+| E | D plus 2,512 gated Adaptive Data rows | 97.93% of 2,124 | 99.86% |
+| H | 49,000 rows of our generator | 98.57% of 1,747 | 99.71% |
+| K | 67,438 rows: generator and gated Adaptive Data rows | 98.56% of 2,987 | 99.90% |
+| L | K plus 99,893 more generator rows | 99.01% of 2,124 | 99.91% |
+| N (released) | 88,994 rows: K's kinds plus rows written by other language models | 99.30% of 2,987 | 99.93% |
+| P | 104,103 rows: more rows of every kind | 99.20% of 2,987 | 99.90% |
+| Q | 109,655 rows: all outside rows so far, each given twice | 99.23% of 2,987 | 99.90% |
+| S | Q's rows, half the learning rate, four epochs | 99.16% of 2,987 | 99.87% |
+| T | R's rows, half the learning rate, four epochs | 98.99% of 1,487 | 99.80% |
+| R | 123,455 rows: outside rows of nine writers, each given twice | 99.16% of 2,987 | 99.77% |
+
+Practice rows: 1,500 generated rows, 247 reworded rows and 1,240 rows of other writers (377 and 863), all about products held out of training; early runs saw only a part of them.
+The release was chosen by a rule written before the last runs: fewest wrong rows with the checks, then the highest score of the model alone. The checks were shaped on these rows, so the practice figures flatter them; the tests above do not.
+The last column was measured with the previous version of the checks.
+AutoScientist's own win rate was never used to choose.
 
 ## Reproduce
 
@@ -68,23 +123,24 @@ pytest -q
 make smoke            # the whole pipeline on invented fixture data
 ```
 
-The notebook scores the published prediction files on a CPU, or makes them again on a GPU. It gives every column except
-"Same generic", which needs the knowledge base.
-To rebuild the knowledge base, download the two source files named in `NOTES.md` into `data/raw/` and run `make kb`.
+The notebook scores the published prediction files on a CPU, or makes them again on a GPU. To rebuild the knowledge base,
+download the two source files named in `NOTES.md` into `data/raw/` and run `make kb`.
 
 ## Adaption tools and credits
 
-| Tool | Use | Credits |
+| Tool | Credits, first account | Credits, second account |
 |---|---|---|
-| Adaptive Data | Trial, 429 rows back | 5 |
-| Adaptive Data | Main run on 3,000 seeds, 4,908 rows back, 2,759 kept by the gate | 48 |
-| Visualize | Charts before and after adaptation, for the trial and the main run | 0 |
-| AutoScientist | Three runs on Qwen3.5-4B: gated rows, seeds only, ungated rows | 0 (challenge voucher, list price 150 each) |
+| Adaptive Data | 770 | 103 |
+| Hosted models | 14 | 8 |
+| AutoScientist, 14 runs | 0 (voucher; list price 150 each) | at most 150 each (list price; the API gives no quote) |
+| Visualize | 0 | 0 |
+
+Two accounts were used; the organisers gave the second one.
 
 Every quote and spend is in `runs/credit_ledger.jsonl`.
 
-What Visualize changed: its charts showed the quality score falling from 9.0 to 6.8 after adaptation, while the enhanced
-answers still chose the same medicine in more than nine of ten evaluated cases. So we took wording and language from
+What Visualize changed: in the first round its charts showed the quality score falling from 9.0 to 6.8 after adaptation, while the enhanced
+answers still chose the same medicine in more than nine of ten evaluated cases. So we take wording and language from
 Adaptive Data and put our own known answer back in every kept row.
 
 ![Quality score before and after adaptation](docs/visualize/main_quality_before_after.jpg)
@@ -93,8 +149,9 @@ Adaptive Data and put our own known answer back in every kept row.
 
 ## Limits
 
-- Label text in training and test is generated from product lists. Real strips and prescriptions vary more.
+- No photo of a real strip and no real prescription was tested. All text is generated, by our code or by language models.
 - Languages measured: English, Hinglish and Hindi-mixed.
+- The checks know the ingredient names on the two public lists. A name outside them is kept as the model read it.
 - The brand source lists at most two ingredients per product. The ledger refuses a match when a brand may hold a third.
 - Coating is read from labels but not used for matching.
 - The prescription task needs candidate products from a retriever (`saltswap/retrieve.py`).

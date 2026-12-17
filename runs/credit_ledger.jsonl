@@ -132,3 +132,5 @@
 {"at": "2026-12-17T08:34:08+00:00", "event": "launch", "kind": "autoscientist", "name": "R_outside4", "run_id": "35c23900-17c9-4472-801f-f4753cd3dd6a", "dataset_id": "0146babe-818b-4eaa-95a3-96e6b2a842e5", "general_rows": 0}
 {"at": "2026-12-17T09:14:13+00:00", "event": "finished", "kind": "autoscientist", "name": "R_outside4", "run_id": "35c23900-17c9-4472-801f-f4753cd3dd6a", "status": "succeeded", "best_win_rate": 0.5943, "error": null}
 {"at": "2026-12-17T09:20:31+00:00", "event": "finished", "kind": "autoscientist", "name": "T_slow2", "run_id": "ba380ccf-402c-4948-a4e2-4b5b3dcf504d", "status": "succeeded", "best_win_rate": 0.4359, "error": null, "account": 2}
+{"at": "2026-12-17T15:52:28+00:00", "event": "spend", "kind": "chat_completions", "credits_from_usage": 0.9582, "out": "data/other/wtestD", "rows": 1192}
+{"at": "2026-12-17T15:52:51+00:00", "event": "spend", "kind": "chat_completions", "credits_from_usage": 0.8978, "out": "data/other/wtestE", "rows": 1202, "account": 2}
