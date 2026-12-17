@@ -20,16 +20,20 @@ def load_env():
 
 
 def client():
+    """ADAPTION_ACCOUNT=2 uses the key in ADAPTION_API_KEY_2. Datasets and runs of one account are not seen by the other."""
     load_env()
-    if not os.environ.get("ADAPTION_API_KEY"):
-        raise SystemExit("ADAPTION_API_KEY is not set (environment or repo/.env)")
+    key = "ADAPTION_API_KEY" + ("_2" if os.environ.get("ADAPTION_ACCOUNT") == "2" else "")
+    if not os.environ.get(key):
+        raise SystemExit(f"{key} is not set (environment or repo/.env)")
     from adaption import Adaption
-    return Adaption()
+    return Adaption(api_key=os.environ[key])
 
 
 def log(event, **fields):
     LEDGER.parent.mkdir(parents=True, exist_ok=True)
     row = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "event": event, **fields}
+    if os.environ.get("ADAPTION_ACCOUNT") == "2":
+        row["account"] = 2
     with open(LEDGER, "a", encoding="utf-8") as f:
         f.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
     print(json.dumps(row, ensure_ascii=False, default=str))

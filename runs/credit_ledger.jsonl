@@ -109,3 +109,4 @@
 {"at": "2026-12-17T07:00:55+00:00", "event": "upload", "dataset_id": "714022f9-948f-46c5-a414-980c8587ccb1", "file": "kaggle:vaibhav2105/saltswap-mix-q/mix_q.upload.jsonl", "name": "saltswap-Q_outside3"}
 {"at": "2026-12-17T07:01:08+00:00", "event": "ingested", "dataset_id": "714022f9-948f-46c5-a414-980c8587ccb1", "rows": 109655}
 {"at": "2026-12-17T07:01:11+00:00", "event": "launch", "kind": "autoscientist", "name": "Q_outside3", "run_id": "3d0ef924-182e-4851-9f7f-88d6a1588caf", "dataset_id": "714022f9-948f-46c5-a414-980c8587ccb1", "general_rows": 0}
+{"at": "2026-12-17T07:16:08+00:00", "event": "finished", "kind": "autoscientist", "name": "P_outside2", "run_id": "1ca7b58b-b018-4718-9bfa-60909dd6f1cd", "status": "succeeded", "best_win_rate": 0.3784, "error": null}
