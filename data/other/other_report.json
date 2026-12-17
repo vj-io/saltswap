@@ -1,0 +1,17 @@
+{
+  "asked": 900,
+  "outcome": {
+    "judge said no": 19,
+    "no answer": 112,
+    "kept": 753,
+    "no verdict": 10,
+    "facts lost": 6
+  },
+  "writers": [
+    "gemma-4-31b-it",
+    "glm-5.3-flash",
+    "nemotron-SEA-LION-v4.8-120b-a12b"
+  ],
+  "judge": "deepseek-v4.1-flash-1017",
+  "credits": 0.8407
+}

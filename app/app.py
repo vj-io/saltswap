@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts"), str(ROOT / "app")]
 import look  # noqa: E402
-from saltswap.checked import checked2, known_names, lookup_names, parsed  # noqa: E402
+from saltswap.checked import checked3, known_brands, known_names, lookup_names, parsed  # noqa: E402
 from saltswap.kb import KB  # noqa: E402
 from saltswap.ledger import lookup  # noqa: E402
 from saltswap.prompts import strip_prompt, strip_text  # noqa: E402
@@ -39,7 +39,7 @@ def notice(kb, real):
 def ledger_view(kb, prompt, raw):
     """HTML for the answer panel: the model's answer after the checks. Anything but a valid resolved answer gives no suggestion."""
     names = known_names(kb)
-    out = checked2(prompt, parsed(raw or ""), names, lookup_names(names))
+    out = checked3(prompt, parsed(raw or ""), names, lookup_names(names), known_brands(kb))
     if out is None:
         return look.refusal(WHY[None])
     if out["decision"] != "resolved":

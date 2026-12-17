@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT))
 
 from saltswap.baselines import parse_sig, rule_predict  # noqa: E402
 from saltswap.files import platform_rows  # noqa: E402
-from saltswap.checked import brand_fits, checked, checked2, lookup_names, read_line  # noqa: E402
+from saltswap.checked import brand_fits, checked, checked3, lookup_names, read_line  # noqa: E402
 from saltswap.gate import check_unseeded, reworded_line, run_gate  # noqa: E402
 from saltswap.kb import KB, brand_family, load_brands, load_columns, load_generics, units_in_pack  # noqa: E402
 from saltswap.ledger import lookup  # noqa: E402
@@ -426,7 +426,7 @@ def test_34_names_repaired_from_the_list():
     table = lookup_names(names)
     def ask(comp, *salts):
         out = make_output("resolved", salts=[S(*x) for x in salts], form="tablet", release="plain")
-        return [s["name"] for s in checked2(strip_prompt(f"Each tab1et contalns: {comp}"), out, names, table)["salts"]]
+        return [s["name"] for s in checked3(strip_prompt(f"Each tab1et contalns: {comp}"), out, names, table)["salts"]]
     assert ask("Telrnisartan BP 40mg", ("telrnisartan", 40)) == ["telmisartan"]
     assert ask("Accclofenac BP 100 mg, Paracetamol 325 mg", ("acclofenac", 100), ("paracetamol", 325)) == ["aceclofenac", "paracetamol"]
     assert ask("Unlistedine 5 mg", ("unlistedine", 5)) == ["unlistedine"]  # nothing listed looks like it: left as read
@@ -434,10 +434,10 @@ def test_34_names_repaired_from_the_list():
     assert ask("Telmisartan 40 mg, Paracetamol 0.1% (as prcservative)", ("telmisartan", 40), ("paracetamol", 1)) == ["telmisartan"]
     both = "Paracetamol USP\nTelmisartan IP 40 mg, Methylparaben IP 0.1% (as preservative)"  # no strength for the first: the refusal stands
     refusal = make_output("refuse", "composition_incomplete")
-    assert checked2(strip_prompt("Each uncoated tablet contains: " + both), refusal, names, table) == refusal
+    assert checked3(strip_prompt("Each uncoated tablet contains: " + both), refusal, names, table) == refusal
     dry = strip_prompt("Arclav Dry 5yrup\nEach 5 ml contains: Paracetamol 5 mg")
     read = make_output("resolved", salts=[S("paracetamol", 5)], form="syrup", release="plain", per="5 ml")
-    assert checked2(dry, read, names, table)["form"] == "suspension"
+    assert checked3(dry, read, names, table)["form"] == "suspension"
 
 
 def test_35_rule_r6_in_code():
@@ -471,12 +471,12 @@ def test_37_faulty_source_names_and_a_form_outside_the_list():
 
 
 def test_38_label_answer_held_against_the_print(kb):
-    from saltswap.checked import checked2, lookup_names
+    from saltswap.checked import checked3, lookup_names
     names = {"amoxicillin", "clavulanic acid", "sodium citrate", "megestrol", "megestrol acetate", "methionine", "s-adenosyl l-methionine"}
     table = lookup_names(names)
 
     def ask(comp, *salts, per=None, opening="Each tablct contains"):
-        got = checked2(strip_prompt(f"{opening}: {comp}"), make_output("resolved", salts=[S(*x) for x in salts], form="tablet", release="plain", per=per), names, table)
+        got = checked3(strip_prompt(f"{opening}: {comp}"), make_output("resolved", salts=[S(*x) for x in salts], form="tablet", release="plain", per=per), names, table)
         return [(s["name"], s["strength"], s["unit"]) for s in got["salts"]], got["per"]
     amox, clav = ("amoxicillin", 400, "mg"), ("clavulanic acid", 57, "mg")
     assert ask("Amoxicillin IP 400 MG, Potassium Clavulanate IP eq. to Clavulanic Acid S7mg", amox[:2], ("clavulanic acid", 7))[0] == [amox, clav]
@@ -486,3 +486,23 @@ def test_38_label_answer_held_against_the_print(kb):
     assert ask("Amoxicillin IP 400 MG", amox[:2], per="1 ml", opening="Each arnpoule contains")[1] is None
     assert ask("Amoxicillin IP 400 MG", amox[:2], opening="Each 5 m1 contains")[1] == "5 ml"
     assert ask("Amoxicillin IP 250 mg eq. to Amoxicillin 400 mg", amox[:2])[0] == [amox]  # two strengths printed: the model decides
+
+
+def test_39_lines_as_other_people_write_them():
+    """The generator writes "Tab Pyne 25mg HS"; other writers put the form after the name, add instructions and slip a letter."""
+    def ask(line, *names, pick=None, brands=frozenset()):
+        block = [(f"C{i}", {"name": n, "manufacturer": "X", "composition_text": "Azithromycin (250mg)"}) for i, n in enumerate(names, 1)]
+        said = make_output("resolved", candidate_id=pick, salts=[S("azithromycin", 250)], form="tablet", release="plain") if pick else None
+        out = read_line(rx_prompt(line, block), said, brands)
+        return out["candidate_id"] or out["reason"]
+    pyne = ("Pyne 25mg Tablet", "Pyne 50mg Tablet")
+    for line in ("Tab. Pyne 25mg - 1 tab HS, 7 days tak lene.", "Rx: Pyne 25 Tab — take one tablet at bedtime", "pyne 25mg tabe hs x 7 dys"):
+        assert ask(line, *pyne) == "C1", line
+    assert ask("Pyne Tab - 1 tab HS", *pyne) == "ambiguous_product"
+    assert ask("Pyne 100mg Tab HS", *pyne) == "no_candidate_match"
+    assert ask("Inj Pyne 25mg HS", *pyne) == "no_candidate_match"  # no injection is listed
+    assert ask("Syp. Ekocet M 5ml 0-0-1", "Ekocet M 5mg/10mg Tablet", "Ekocet M Syrup") == "C2"
+    assert ask("Azee 250mg Tab OD", "Azee Tablet") == "C1" and ask("Azee 500mg Tab OD", "Azee Tablet") == "no_candidate_match"
+    slip = ("Tab rutogesik SP 1-0-0", "Rutogesic SP Tablet")
+    assert ask(*slip, pick="C1") == "C1" and ask(*slip) == "no_candidate_match"  # a slip needs the model to agree
+    assert ask(*slip, pick="C1", brands={"rutogesiksp"}) == "no_candidate_match"  # and no listed medicine of that name

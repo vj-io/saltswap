@@ -81,3 +81,7 @@
 {"at": "2026-12-17T02:51:29+00:00", "event": "upload", "dataset_id": "77bfb8b6-9ab1-4890-a3e1-17e02ad306bb", "file": "data/adapted/mix_l.upload.jsonl", "name": "saltswap-L_170k"}
 {"at": "2026-12-17T02:51:35+00:00", "event": "ingested", "dataset_id": "77bfb8b6-9ab1-4890-a3e1-17e02ad306bb", "rows": 167331}
 {"at": "2026-12-17T02:51:50+00:00", "event": "launch", "kind": "autoscientist", "name": "L_170k", "run_id": "19b20cc9-057c-4e00-bc9f-c64276babde5", "dataset_id": "77bfb8b6-9ab1-4890-a3e1-17e02ad306bb", "general_rows": 0}
+{"at": "2026-12-17T03:36:21+00:00", "event": "finished", "kind": "autoscientist", "name": "L_170k", "run_id": "19b20cc9-057c-4e00-bc9f-c64276babde5", "status": "succeeded", "best_win_rate": 0.5544, "error": null}
+{"at": "2026-12-17T03:55:36+00:00", "event": "spend", "kind": "chat_completions", "credits_from_usage": 0.8407, "out": "data/other/other", "rows": 753}
+{"at": "2026-12-17T04:04:02+00:00", "event": "spend", "kind": "chat_completions", "credits_from_usage": 0.0321, "out": "data/other/try", "rows": 50}
+{"at": "2026-12-17T04:07:12+00:00", "event": "spend", "kind": "chat_completions", "credits_from_usage": 0.013, "out": "data/other/try", "rows": 59}

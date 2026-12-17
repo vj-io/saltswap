@@ -475,3 +475,18 @@ mistakes on `dev2`, which has been read. `dev3` is being run.
 **H and K on `dev3` (09:21 IST), each scored once, checks unchanged since 07:15.** Model alone: H 99.4% [99.1, 99.6] safe, 0.4% unsafe; K 99.5%
 [99.2, 99.7], 0.4%. K minus E +1.0 points [0.7, 1.5]; K minus H +0.1 [-0.1, 0.4], not separated. With checks 2, E, H and K each get 3,000 of 3,000.
 So three different models reach the same result with the same code: the checks carry the last half point. The mistakes on `dev3` were not read.
+
+**The 100% did not hold on text our generator did not write (09:30 IST).** `scripts/20_other_writers.py` gives held-out products to five other models, which write
+the pack text or the doctor's line in their own way; the answer stays the product's own data, and a row is kept only if code finds the facts in the
+text and a further model that did not write it agrees. `other_dev` (377 rows) may be read, `other_test` (376) is for one scoring. On `other_dev` the
+rules alone get 65.5% safe, 2.4% unsafe, and **the rules with checks 2 get 39.8%**: the line reader refused 153 of 250 lines that it should have
+read. Our generator always writes "Tab Pyne 25mg HS"; other writers write "Pyne 25mg Tab, 1 at bedtime", dashes, "x 5/7", a slipped letter. So the 3,000 of
+3,000 above was partly our code agreeing with our own generator.
+
+**Checks version 3.** The line reader now takes the form after the name, ends the name at the first dose or instruction, ignores "5ml" of a syrup as a
+strength, refuses a form that is not on the list, and accepts a one or two letter slip only when the model names the same candidate and no listed
+medicine has the written name. The label check lets the model choose when a label names several forms, and takes no strength from a part with two numbers.
+Measured by giving the code the right answer and counting what it spoils: lines 1 of 250 on `other_dev` (153 before), 16 of 10,854 and 11 of 7,114 on training lines; labels 0 of 127 on `other_dev`, 11 of
+16,000 training labels, 8 of them a faulty source name. The model's own mistakes on `other_dev` are still to be read.
+
+**Platform limit.** Hosted chat calls are limited to about 35 a minute for the account (32 calls in 55 s, then 429), so the writers get 8 rows in one call.
