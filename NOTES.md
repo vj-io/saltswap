@@ -640,3 +640,13 @@ On the first 1,500 rows of `test2`: base model with examples 73.33 / 8.87, first
 
 **The target of 99.95% is missed on both kinds of text**: 7 wrong of 6,000 on our own generator's text, 29 of 2,327 on text of other models. The practice rows (99.93%) and the re-read outside rows had looked better than the locked ones.
 No row of these sets is read to change the system, and nothing is scored on them again. The person asked to decide before anything is published.
+
+## Round 3, after the first final test
+
+**Asked at 20:58 IST: keep improving while there is time.** The model stays run N. Majority votes of N, P, Q, S and R were measured on the 2,987 practice rows: 3 wrong with checks for every vote against 2 for N alone, 20 to 24 against 21 without
+checks. All versions make the same mistakes, so neither another training run nor a vote is expected to help. A training run would also end too late to be tested. Only the checks can still change.
+
+**Rule, written 21:06 IST, before any answer on the new locked rows is downloaded.** New sets: `dev4` (3,000 practice rows, seed 3019, may be read), `test3` (6,000 rows, test products, seed 4021, SHA-256 `d22b9f9d86a7...`, locked) and `wtestD` with `wtestE` (text of five other
+models, locked). Checks 9 replace checks 8 only if they leave fewer wrong rows on `dev4` and the older practice rows together, spoil no more right answers on 20,000 fresh practice rows (checks 8: 3), and are committed
+before the answers on the locked rows are downloaded. If that is not done by 22:20 IST, the release stays at checks 8. Then `test3`, `wtestD` and `wtestE` are scored once. Both final tests are reported, the first one with checks 8.
+No wrong row of `test2` or of the first outside test is read.
