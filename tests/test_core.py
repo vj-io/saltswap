@@ -631,7 +631,7 @@ def test_47_a_dose_with_the_letter_o_and_a_plainly_stated_label():
     names = {"lorazepam"}
     assert stated("Oratric\nTABLET\nACTIVE INGREDIENT: LORAZEPAM 1MG\nMRP: 45", names)["salts"] == [{"name": "lorazepam", "strength": 1, "unit": "mg"}]
     assert stated("TABLET\nCOMPOSITION: LORAZEPAM 1MG\nSertraline 50 mg", names) is None  # a second strength
-    assert len(stated("TABLET\nCOMPOSITION:\nLORAZEPAM 1MG\nSERTRALINE 5MG", names | {"sertraline"})["salts"]) == 2
+    assert stated("TABLET\nCOMPOSITION:\nLORAZEPAM 1MG\nSERTRALINE 1MG", names | {"sertraline"}) is None  # a second ingredient
     assert stated("INJECTION\nCOMPOSITION: LORAZEPAM 1MG", names) is None  # the volume is not settled
     assert stated("TABLET\nCOMPOSITION: LOR?ZEPAM 1MG", names) is None  # damaged
 
@@ -649,7 +649,7 @@ def test_48_names_the_label_does_not_print_and_written_forms():
     assert label("NOCRAV TABLET VARFENICLINE 1MG LYF HEALTHCARE BATCH: 1234", "warfarin", 1, "mg") == [("varenicline", 1, "mg")]
     assert label("Tablet\nElopi-\ndogrel 75 mg", "elopregrel", 75, "mg") == [("clopidogrel", 75, "mg")]
     assert label("p y r a n t e l\np a m o a t e\n250 mg\nt a b l e t\nt a b l e t", "pamidronic", 250, "mg") == [("pyrantel pamoate", 250, "mg")]
-    assert label("Escitalopram 10 mg\nTablet", "warfarin", 80, "mg", more=[("nepafenac", 250, "mg")]) == [("escitalopram", 10, "mg")]
+    assert label("Composition: Escitalopram 10 mg\nTablet", "warfarin", 80, "mg", more=[("nepafenac", 250, "mg")]) == [("escitalopram", 10, "mg")]
     assert label("Qqqq 10 mg\nTablet", "warfarin", 80, "mg") == "unreadable"
     assert label("EYE DROPS\nNepafenac IP 0.1% w/v\nBenzalkonium Chloride IP 0.01% w/v", "nepafenac", .1, "%", "drops", "1 ml", [("benzalkonium chloride", .01, "%")]) == [("nepafenac", .1, "%")]
     assert label("LOTION\nClotrimazole 2.5 % w/w\nEach 100 ml contains:\nClotrimazole 2.5 g", "clotrimazole", 2.5, "%", "lotion") == [("clotrimazole", 2.5, "%")]
@@ -663,7 +663,7 @@ def test_48_names_the_label_does_not_print_and_written_forms():
 
 
 def test_49_the_label_part_that_is_read_and_products_listed_twice():
-    from saltswap.checked import checked3, lookup_names
+    from saltswap.checked import brand_fits, checked3, lookup_names
     from saltswap.prompts import rx_prompt, strip_prompt
     from saltswap.schema import make_output
     names = {"azithromycin", "propylene glycol", "aluminium hydroxide", "oxetacaine", "nandrolone decanoate"}
@@ -684,5 +684,6 @@ def test_49_the_label_part_that_is_read_and_products_listed_twice():
     assert line("TelmiPrime AM, OD", ["Telmiprime AM Tablet", "Telmiprime AM  Tablet"]) == "needs_clarification"
     assert line("Cholvak D3 softgel capsul OD", ["Cholvac-D3 Softgel Capsule", "C-Hop 400mg Soft Gelatin Capsule"]) == "resolved"
     assert line("C. golwishma softgel OD", ["Glowishma Softgel Capsule", "Glowishma TX 500mg Tablet"]) == "resolved"
+    assert brand_fits("Syra Softgel Capsule OD", "Syrapol D 30mg/20mg Capsule SR", {"caldilead"}) is None  # not short for it
     assert line("Nosore Gel Paan 5 दिन OD", ["Nosore Gel Paan", "Nosect Syrup"]) == "resolved"
     assert line("IZ K Tab OD", ["IZ K Cream", "IZ K Lotion"], "needs_clarification", reason="ambiguous_product") == "needs_clarification"

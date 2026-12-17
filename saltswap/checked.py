@@ -154,6 +154,7 @@ def brand_fits(line, candidate_name, brands=None, chosen=False):
     "slip" for a letter or two off, and only when `brands` (every listed brand) holds no medicine of the written name. Else None:
     another letter points at a different medicine, however close it looks."""
     token = written(line, [candidate_name], candidate_name if chosen else None)
+    other = re.search(r"soft\s*gel", line or "", re.I) and not re.search(r"soft\s*gel", candidate_name, re.I)
     if not re.search(r"soft\s*gel", token, re.I):
         candidate_name = re.sub(r"(?<=\s)soft\s*gel(?:atin)?\s+(?=cap)", "", candidate_name, flags=re.I)  # `written` took the words out of the line
     parts = lambda t: set(re.findall(r"\b(?:eye|ear)\b", t.lower()))
@@ -176,7 +177,7 @@ def brand_fits(line, candidate_name, brands=None, chosen=False):
             forms = {word} | {word[:-len(v)] for v in name_variants(candidate_name) if word.endswith(v)}  # "TricareSR" is Tricare SR
             if name in forms:
                 return "same"
-            if any(w and w[0] == name[0] and is_subsequence(w, name) or name in turned(w) for w in forms):
+            if not other and any(w and w[0] == name[0] and is_subsequence(w, name) or name in turned(w) for w in forms):  # "Syra Softgel" is not short for Syrapol
                 best = "short"
         if not best and brands is not None and word not in brands and full not in brands:
             most = 2 if len(whole) >= 9 else 1
@@ -553,25 +554,19 @@ def read_strictly(prompt, line, out, brands=None):
                                               salts=[{"name": "x", "strength": 1, "unit": "mg"}], sig=sig))
 
 
-_ITEM = re.compile(r"([a-z][a-z \-]{3,60}?)[ \t.:]*(\d+(?:\.\d+)?)[ \t]*(mg|mcg|g)[ \t]*\.?", re.I)
-_STATED = re.compile(r"(?:composition|active ingredients?|each [^:\n]{3,40} contains)[ \t]*:", re.I)
+_STATED = re.compile(r"^[ \t]*(?:composition|active ingredients?)[ \t]*:[ \t]*\n?[ \t]*([a-z][a-z \-]{3,60}?)[ \t]*(\d+(?:\.\d+)?)[ \t]*(mg|mcg|g)[ \t]*\.?[ \t]*$", re.I | re.M)
 
 
 def stated(text, names):
-    """The answer of a label that prints each ingredient with its strength on lines of their own and one form, tablet or capsule.
-    None when anything else could be meant: another strength, a name on no list, a form that needs a volume."""
-    text, found = fold_digits(text), {}
-    forms = printed_forms(text)
-    for x in re.split(r"[\n|;+]", _STATED.sub("\n", text)):
-        m = _ITEM.fullmatch(x.strip())
-        if m and m.group(1).strip().lower() in names:
-            found.setdefault(m.group(1).strip().lower(), set()).add((canon_number(m.group(2)), m.group(3).lower()))
-    if not found or any(len(v) > 1 for v in found.values()) or len(forms) != 1 or not forms <= {"tablet", "capsule"}:
+    """The answer of a label that prints "Active ingredient: lorazepam 1 mg" and one form, tablet or capsule; None when anything else could be meant."""
+    found, forms = list({tuple(x.lower() for x in m) for m in _STATED.findall(fold_digits(text))}), printed_forms(text)
+    if len(found) != 1 or len(forms) != 1 or not forms <= {"tablet", "capsule"} or found[0][0] not in names:
         return None
-    printed = {(canon_number(n), u.lower()) for n, u in re.findall(r"(\d+(?:\.\d+)?)\s*(mg|mcg|g)(?![a-z])", text, re.I)}
-    if printed != {x for v in found.values() for x in v}:
+    if len({(canon_number(n), u.lower()) for n, u in re.findall(r"(\d+(?:\.\d+)?)\s*(mg|mcg|g)(?![a-z])", fold_digits(text), re.I)}) != 1:
         return None
-    return make_output("resolved", form=forms.pop(), release="plain", salts=[{"name": n, "strength": q, "unit": u} for n, v in found.items() for q, u in v])
+    if any(x.strip().lower() in names - {found[0][0]} for x in re.findall(r"^([a-z \-]{4,60}?)[ \t]*\d", text, re.I | re.M)):
+        return None  # a second ingredient on a line of its own
+    return make_output("resolved", form=forms.pop(), release="plain", salts=[{"name": found[0][0], "strength": canon_number(found[0][1]), "unit": found[0][2]}])
 
 
 def checked3(prompt, out, names, table, brands=None):
