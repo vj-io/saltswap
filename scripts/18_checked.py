@@ -7,10 +7,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from saltswap.baselines import rule_predict  # noqa: E402
-from saltswap.checked import checked, checked2, known_names, lookup_names  # noqa: E402
+from saltswap.checked import checked, checked2, known_names, lookup_names, parsed  # noqa: E402
 from saltswap.files import read_jsonl, write_jsonl  # noqa: E402
 from saltswap.kb import KB  # noqa: E402
-from saltswap.schema import dumps, extract_json, validate  # noqa: E402
+from saltswap.schema import dumps  # noqa: E402
 
 
 def main():
@@ -26,8 +26,7 @@ def main():
     said = None if a.pred == "rules" else {r["id"]: r["output"] for r in read_jsonl(a.pred)}
     out = []
     for r in rows:
-        m = rule_predict(r["prompt"]) if said is None else extract_json(said[r["id"]])
-        m = m if m is not None and not validate(m) else None
+        m = rule_predict(r["prompt"]) if said is None else parsed(said[r["id"]])
         o = checked(r["prompt"], m, names) if a.version == 1 else checked2(r["prompt"], m, names, table)
         out.append({"id": r["id"], "output": dumps(o) if o is not None else (said or {}).get(r["id"], "")})
     write_jsonl(a.out, out)

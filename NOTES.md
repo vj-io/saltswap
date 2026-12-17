@@ -435,3 +435,16 @@ present are swapped, and a brand in another script is left to the model. On `dev
 
 **Release rule from the owner (17 December).** If 99.95% safe accuracy is not reached by 17:00 IST, nothing is published or submitted until the owner
 has seen the measured numbers and said yes.
+
+**Checks 2, last change, 07:15 IST, before any answer on `dev3` was seen.** D and E were run on the 1,834 tuning labels (training side) and their
+mistakes read. Changes: a refusal stands when the rules missed a printed ingredient; only "(as preservative)" marks a
+preservative; a printed ingredient that the answer leaves out is added when its own part of the label has one strength; the
+strength is the printed one when that part has exactly one (agrees with the key on 1,687 of 1,691 such ingredients); the
+volume comes from the line that opens the composition (agrees on every readable label but those with "m1" for "ml", now
+read); an invalid form word no longer spoils an otherwise valid answer. On the tuning labels D and E then have 2 mistakes each of
+1,834, three of the four from a faulty key.
+
+**Generator 1.5.1.** More source names that carry a form word or a book mark instead of only the ingredient ("tizanidine i p",
+"cephalexin dry", "levosalbutamol inhaler") make no new rows. `dev3` was written before this and is not changed: 0 of its
+3,000 rows have such a name (`data/seeds/dev3_faulty_names.json`). `dev3` is reported on all rows first, then without those.
+The 6,000-row test set will be written with 1.5.1.

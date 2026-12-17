@@ -432,6 +432,9 @@ def test_34_names_repaired_from_the_list():
     assert ask("Unlistedine 5 mg", ("unlistedine", 5)) == ["unlistedine"]  # nothing listed looks like it: left as read
     assert ask("Arteether 5 mg", ("arteether", 5)) == ["arteether"]
     assert ask("Telmisartan 40 mg, Paracetamol 0.1% (as prcservative)", ("telmisartan", 40), ("paracetamol", 1)) == ["telmisartan"]
+    both = "Paracetamol USP\nTelmisartan IP 40 mg, Methylparaben IP 0.1% (as preservative)"  # no strength for the first: the refusal stands
+    refusal = make_output("refuse", "composition_incomplete")
+    assert checked2(strip_prompt("Each uncoated tablet contains: " + both), refusal, names, table) == refusal
     dry = strip_prompt("Arclav Dry 5yrup\nEach 5 ml contains: Paracetamol 5 mg")
     read = make_output("resolved", salts=[S("paracetamol", 5)], form="syrup", release="plain", per="5 ml")
     assert checked2(dry, read, names, table)["form"] == "suspension"
@@ -454,3 +457,32 @@ def test_35_rule_r6_in_code():
 def test_36_damage_is_for_training_labels(kb):
     noise = lambda **k: Counter(r["meta"]["noise"] for r in Generator(kb, 5, **k).generate(120, "train", 1.0))
     assert noise(damage=True)["medium"] > noise()["medium"]
+
+
+def test_37_faulty_source_names_and_a_form_outside_the_list():
+    from saltswap.checked import parsed
+    from saltswap.seeds import clean_names
+    bad = ["tizanidine i p", "cephalexin dry", "benzalkonium chloride preservative", "hydrochloride", "l- carnitine l-"]
+    good = ["tizanidine", "metformin hydrochloride", "s-adenosyl l-methionine", "iron", "irbesartan"]
+    assert [clean_names({"salts": [{"name": n}]}) for n in bad + good] == [False] * 5 + [True] * 5
+    ok = dumps(make_output("resolved", salts=[S("paracetamol", 5)], form="syrup", release="plain", per="5 ml"))
+    assert parsed(ok.replace("syrup", "liquid"))["form"] == "other" and parsed(ok)["form"] == "syrup"
+    assert parsed("no answer") is None and parsed(ok.replace("resolved", "maybe")) is None
+
+
+def test_38_label_answer_held_against_the_print(kb):
+    from saltswap.checked import checked2, lookup_names
+    names = {"amoxicillin", "clavulanic acid", "sodium citrate", "megestrol", "megestrol acetate", "methionine", "s-adenosyl l-methionine"}
+    table = lookup_names(names)
+
+    def ask(comp, *salts, per=None, opening="Each tablct contains"):
+        got = checked2(strip_prompt(f"{opening}: {comp}"), make_output("resolved", salts=[S(*x) for x in salts], form="tablet", release="plain", per=per), names, table)
+        return [(s["name"], s["strength"], s["unit"]) for s in got["salts"]], got["per"]
+    amox, clav = ("amoxicillin", 400, "mg"), ("clavulanic acid", 57, "mg")
+    assert ask("Amoxicillin IP 400 MG, Potassium Clavulanate IP eq. to Clavulanic Acid S7mg", amox[:2], ("clavulanic acid", 7))[0] == [amox, clav]
+    assert ask("Amoxicillin IP 400 MG, Sodium Citrate USP 60 rng", amox[:2])[0] == [amox, ("sodium citrate", 60, "mg")]
+    assert ask("Megestrol U5P 160mg", ("megestrol acetate", 160))[0] == [("megestrol", 160, "mg")]
+    assert ask("S-Adenosyl L-Methionine IP 200mg", ("s-adenosyl l-methionine", 200))[0] == [("s-adenosyl l-methionine", 200, "mg")]
+    assert ask("Amoxicillin IP 400 MG", amox[:2], per="1 ml", opening="Each arnpoule contains")[1] is None
+    assert ask("Amoxicillin IP 400 MG", amox[:2], opening="Each 5 m1 contains")[1] == "5 ml"
+    assert ask("Amoxicillin IP 250 mg eq. to Amoxicillin 400 mg", amox[:2])[0] == [amox]  # two strengths printed: the model decides

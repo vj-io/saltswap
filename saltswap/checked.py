@@ -12,11 +12,11 @@ import re
 
 from .baselines import _PREFIX, _PREFIX_FORM, _STOP, _find_freq, isolate_composition, parse_sig, rule_predict
 from .kb import brand_family
-from .normalize import detect_form, detect_per, detect_release, fold_digits, parse_salt_list
+from .normalize import canon_number, canon_unit, detect_form, detect_per, detect_release, fold_digits, parse_salt_list
 from .prompts import parse_candidates, rx_line, strip_text, task_of
-from .schema import make_output
+from .schema import extract_json, make_output, validate
 from .retrieve import letters
-from .seeds import VARIANTS, is_subsequence, name_numbers, name_variants, pin
+from .seeds import _NOT_A_NAME, VARIANTS, is_subsequence, name_numbers, name_variants, pin
 
 LIQUID = {"syrup", "suspension", "drops"}
 OPENING = set("""film coated uncoated enteric gastro resistant sustained extended prolonged controlled modified delayed release
@@ -27,7 +27,16 @@ _FORM_WORDS = re.compile(r"\b(?:tablets?|capsules?|syrups?|suspensions?|injectio
 
 
 def known_names(kb):
-    return {s["name"] for group in (kb.brands, kb.generics) for p in group for s in p["salts"]}
+    return {s["name"] for group in (kb.brands, kb.generics) for p in group for s in p["salts"] if not _NOT_A_NAME.search(s["name"])}
+
+
+def parsed(text):
+    """The model's answer as a dict, or None when it is not valid. A form word outside the list ("liquid") becomes
+    "other", because the label or the candidate line says the form anyway."""
+    out = extract_json(text)
+    if out is not None and validate(out):
+        out = {**out, "form": "other"} if isinstance(out, dict) else None
+    return out if out is not None and not validate(out) else None
 
 
 def certain(rule, names, text):
@@ -126,37 +135,70 @@ def lookup_names(names):
     return {k: v.pop() for k, v in table.items() if len(v) == 1}
 
 
-def printed_names(text, table):
-    """(listed ingredients that stand in the label's composition, those that stand there only as a preservative),
-    read as a scanner sees them."""
+_DIGIT_LOOKS = str.maketrans("OolI|SsBZz", "0011155822")
+_PRINTED = re.compile(r"(?<![a-z\d.])([\dOolI|SsBZz][\dOolI|SsBZz.]*)\s*(mcg|rncg|[µμ]g|micrograms?|mg|rng|mq|m9|gms?|g|[il]\.?u\.?|%)(?![a-z])", re.I)
+_UNIT_LOOKS = {"rng": "mg", "mq": "mg", "m9": "mg", "rncg": "mcg"}
+
+
+def composition(text):
+    """The label's composition cut at its commas: (ingredients, preservatives)."""
     text = fold_digits(text or "")
     head = re.search(r"c[o0]nta[il1]ns[^:\n]{0,40}:", text, re.I)
     stop = head and _STOP.search(text, head.end())
-    comp = [looks(c) for c in re.split(r"[,;]", text[head.end():stop.start() if stop else None])] if head else []
+    parts = re.split(r"[,;]", text[head.end():stop.start() if stop else None]) if head else []
+    kept = [c for c in parts if "(aspr" not in looks(c)]  # "(as preservative)"
+    return kept, [c for c in parts if c not in kept]
 
-    def found(chunks):
-        hits = {k for k in table if len(k) > 5 and any(k in c for c in chunks)}
-        return {table[k] for k in hits if not any(k != o and k in o for o in hits)}
-    active = found([c for c in comp if "scrvatlv" not in c])
-    return active, found([c for c in comp if "scrvatlv" in c]) - active
+
+def printed_names(chunks, table):
+    """The listed ingredients that stand in these parts, read as a scanner sees them."""
+    seen = [looks(c) for c in chunks]
+    hits = {k for k in table if len(k) > 5 and any(k in c for c in seen)}
+    return {table[k] for k in hits if not any(k != o and k in o for o in hits)}
+
+
+def printed_strength(chunk):
+    """The one strength printed in this part, or None when there is none or more than one."""
+    found = {(m.group(1).translate(_DIGIT_LOOKS), m.group(2).lower().rstrip(".")) for m in _PRINTED.finditer(chunk)}
+    if len(found) != 1:
+        return None
+    value, unit = found.pop()
+    unit = "iu" if unit[0] in "il" else _UNIT_LOOKS.get(unit, unit)
+    return (canon_number(value), canon_unit(unit)) if re.fullmatch(r"\d+(\.\d+)?", value) else None
 
 
 def repair_label(out, names, table, text):
-    """The model's label answer held against the label's own text: names from the ingredient list, no preservative
-    counted in, form and release as the words on the label say."""
+    """The model's label answer held against the label's own text: names from the ingredient list, no preservative counted
+    in, no printed ingredient left out, and the strength, volume, form and release that the label prints."""
     if out is None or out["decision"] != "resolved":
         return out
+    kept, preservatives = composition(text)
+    stands = lambda name, chunks: [c for c in chunks if looks(name) in looks(c)]
     salts = [s if s["name"] in names else {**s, "name": table.get(looks(s["name"]), s["name"])} for s in out["salts"]]
-    active, extra = printed_names(text, table)
-    salts = [s for s in salts if s["name"] not in extra] or salts
+    salts = [s for s in salts if stands(s["name"], kept) or not stands(s["name"], preservatives)] or salts
+    active = printed_names(kept, table)
     odd, left = [s for s in salts if s["name"] not in active], active - {s["name"] for s in salts}
-    if len(odd) == len(left) == 1:  # one name that is not printed, one printed name that is missing
+    if len(odd) == len(left) == 1 and not (next(iter(left)) in odd[0]["name"] and stands(odd[0]["name"], kept)):
+        # one name that is not printed, one printed name that is missing
         salts = [{**s, "name": next(iter(left))} if s is odd[0] else s for s in salts]
+    for i, s in enumerate(salts):
+        printed = printed_strength(at[0]) if len(at := stands(s["name"], kept)) == 1 else None
+        if printed:
+            salts[i] = {**s, "strength": printed[0]}
+    for c in kept:
+        if not any(stands(s["name"], [c]) for s in salts) and len(new := printed_names([c], table)) == 1 and printed_strength(c):
+            salts = salts + [dict(zip(("name", "strength", "unit"), (new.pop(), *printed_strength(c))))]
     if len({s["name"] for s in salts}) < len(salts):
         return out
     words = re.sub(r"[^\W_]+", lambda m: _LABEL_WORDS.get(looks(m.group()), m.group()), text)
     form, release = detect_form(words), detect_release(words)
-    return {**out, "salts": sorted(salts, key=lambda s: s["name"]), "form": out["form"] if form == "other" else form,
+    form = out["form"] if form == "other" else form
+    opening = re.findall(r"each((?:(?!each)[^:]){0,60}?)c[o0]nta[il1]ns", fold_digits(text), re.I)
+    per = out["per"]
+    if opening:  # "Each 5 ml contains" has a volume, "Each ampoule contains" has none
+        size = re.search(r"(\d+(?:\.\d+)?)?\s*(ml|m1|rnl|g)\b", opening[-1], re.I)
+        per = f"{canon_number(size.group(1) or 1)} {'g' if size.group(2) in 'gG' else 'ml'}" if size else None
+    return {**out, "salts": sorted(salts, key=lambda s: s["name"]), "form": form, "per": per,
             "release": out["release"] if release == "plain" else release}
 
 
@@ -197,4 +239,7 @@ def checked2(prompt, out, names, table):
     """`checked` plus the two later checks. Both versions are reported; see NOTES.md."""
     if task_of(prompt) == "rx":
         return read_line(prompt, out)
-    return repair_label(checked(prompt, out, names), names, table, strip_text(prompt))
+    text, rule = strip_text(prompt), rule_predict(prompt)
+    if certain(rule, names, text) and printed_names(composition(text)[0], table) <= {s["name"] for s in rule["salts"]}:
+        out = rule
+    return repair_label(out, names, table, text)

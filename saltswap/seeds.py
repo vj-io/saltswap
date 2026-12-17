@@ -13,7 +13,7 @@ from .prompts import rx_prompt, strip_prompt
 from .retrieve import letters
 from .schema import dumps, make_output, output_key
 
-GENERATOR_VERSION = "1.5.0"
+GENERATOR_VERSION = "1.5.1"
 SPLIT_SALT = "saltswap-v1"
 SMUDGE = "#~▒?"
 
@@ -156,7 +156,8 @@ def similar(a, b):
     return SequenceMatcher(None, a, b).ratio()
 
 
-_NOT_A_NAME = re.compile(r"\b(?:janaushadhi|combipack|powder|dusting|inhalation|mouth|sustained|extended|rela?e?ase|or|mg|mcg|ml)\b")
+_NOT_A_NAME = re.compile(r"\b(?:janaushadhi|combipack|powder|dusting|inhalation|inhaler|nebuliser|alkalyser|mouth|sustained|extended|"
+                         r"rela?e?ase|long acting|gastro-resistance|dry|ir|i p|preservative|or|mg|mcg|ml)\b|^hydrochloride$|-$")
 
 
 def clean_names(p):
