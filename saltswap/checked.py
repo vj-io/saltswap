@@ -159,6 +159,7 @@ def brand_fits(line, candidate_name, brands=None, chosen=False):
     p, (name, variants), best = _PREFIX.match(token), _name_words(candidate_name), None
     bare = lambda t: letters(re.sub(r"\d\s*(?:mg|mcg|gm|g|ml|iu)(?![a-z])", " ", _FORM_WORDS.sub(" ", t), flags=re.I))  # variant words stay
     turned = lambda w: {w[:i] + w[i + 1] + w[i] + w[i + 2:] for i in range(len(w) - 1)}
+    sound = lambda w: w.replace("ph", "f")  # "Pheliz" is Feliz
     whole = bare(candidate_name)
     for text in (token[p.end():], token) if p else (token,):  # "T Rosu" may be a tablet of Rosu or the brand T-Rosu
         text = _LINE_FORM.sub(" ", text)
@@ -176,7 +177,7 @@ def brand_fits(line, candidate_name, brands=None, chosen=False):
                 best = "short"
         if not best and brands is not None and word not in brands and full not in brands:
             most = 2 if len(whole) >= 9 else 1
-            if len(whole) >= 5 and full and (_edits(full, whole, most) <= most or whole in turned(full)):
+            if len(whole) >= 5 and full and (_edits(sound(full), sound(whole), most) <= most or whole in turned(full)):
                 best = "slip"
     return best
 
@@ -271,6 +272,34 @@ def printed_forms(text):
     return found
 
 
+_NEAR_CODE = re.compile(r"\d\s*(?:mg|mcg|g|ml|%)|tab|cap|inj|syr", re.I)
+_ADVICE = re.compile(r"\b(?:warning|caution|keep|do not|dose|dosage|schedule|alcohol|allerg|preservative|colou?r)", re.I)
+
+
+def settle_names(salts, names, table, text):
+    """A name that is on no list and the label prints close to one listed ingredient ("Candelartan", "ra beprazo le") becomes that
+    ingredient. One that the label prints only as its product's title, beside a listed ingredient, goes out."""
+    odd = [s for s in salts if s["name"] not in names]
+    if len(odd) != 1:
+        return salts
+    lines = [x for x in re.split(r"[\n|]", fold_digits(text)) if not _PACK_LINE.search(x) and not _ADVICE.search(x)]
+    exact, near, titles, as_read = set(), set(), 0, False
+    for x in lines:
+        words = re.findall(r"[A-Za-z01|5]*[A-Za-z][A-Za-z01|5]*", x)
+        runs = [" ".join(words[i:j]) for i in range(len(words)) for j in range(i + 1, min(i + 4, len(words)) + 1)]
+        for run in runs:
+            key = looks("".join(run.split()))
+            as_read |= key == looks("".join(odd[0]["name"].split()))
+            exact |= {table[key]} if len(key) > 5 and key in table else set()
+            near |= {n} if len(key) >= 8 and (n := nearest_name("".join(run.split()), table)) in names else set()
+        titles += letters(x).startswith(letters(odd[0]["name"])) and bool(_FORM_WORDS.search(x))
+    near = (exact or near) - {s["name"] for s in salts}
+    if len(near) == 1 and not as_read:  # a name that stands in the label word for word is not touched
+        return [{**s, "name": next(iter(near))} if s is odd[0] else s for s in salts]
+    printed = sum(letters(odd[0]["name"]) in letters(x) for x in lines)
+    return [s for s in salts if s is not odd[0]] if not near and len(salts) > 1 and printed == titles == 1 else salts
+
+
 def repair_label(out, names, table, text):
     """The model's label answer held against the label's own text: names from the ingredient list, no preservative counted
     in, no printed ingredient left out, and the strength, volume, form and release that the label prints."""
@@ -296,20 +325,23 @@ def repair_label(out, names, table, text):
             salts = salts + [dict(zip(("name", "strength", "unit"), (new.pop(), *printed_strength(c))))]
     if len({s["name"] for s in salts}) < len(salts):
         return out
+    salts = settle_names(salts, names, table, text)
     words = re.sub(r"[^\W_]+", lambda m: _LABEL_WORDS.get(looks(m.group()), m.group()), re.sub(r"\s+", " ", text))
     words = re.sub(r"\bnot for (?:injection|oral)\b|\bpowder (?=for)|\bDr\b\.?(?=\s+[A-Z])", " ", words)  # "Dr. Lal" is not delayed release
-    product = "\n".join(x for x in re.split(r"[\n|]", re.sub(r"\bm\.?\s*r\.?\s*p\b", "MRP", text, flags=re.I)) if not _PACK_LINE.search(x))  # "MR P: Rs 145" and "Pr- abhat Road" are no release
+    product = "\n".join(x for x in re.split(r"[\n|]", re.sub(r"\bm\.?\s*r\.?\s*p\b", "MRP", text, flags=re.I)) if not _PACK_LINE.search(x) and not _ADVICE.search(x))  # "MR P: Rs 145" and "Pr- abhat Road" are no release
+    product = re.sub(r"\b(?:[SEXCMPL][Rr]|X[Ll]|L[Aa]|[sexcmp]r|xl|la)\b(?![^\n]*\bea[a-z]{2}\b)", lambda m: m.group() if m.group().isupper() or _NEAR_CODE.search(
+        product[product.rfind("\n", 0, m.start()) + 1:(product + "\n").find("\n", m.end())]) else " ", product)  # "as pr escribed", "penicillin cr"
     product = re.sub(r"[^\W_]+", lambda m: _LABEL_WORDS.get(looks(m.group()), m.group()), re.sub(r"\s+", " ", product))
     form, forms, release = detect_form(words), printed_forms(words), detect_release(re.sub(r"\bDr\b\.?(?=\s+[A-Z])", " ", product))
     form = out["form"] if form == "other" or out["form"] in forms else form  # several printed: the model chooses among them
     opening = re.findall(r"\bea[a-z]{2}((?:(?!each)[^:]){0,60}?)c\s?[o0]nta[il1]ns", fold_digits(text), re.I)
     per = out["per"]
     if opening:  # "Each 5 ml contains" has a volume, "Each ampoule contains" has none
-        size = re.search(r"(?:(?<![a-z\d])([\dl|][\dOolIS]*(?:\.\d+)?)\s*|(?<![a-z]))(ml|m1|rnl|g)\b", opening[-1], re.I)
+        size = re.search(r"(?:(?<![a-z\d])([\dl|][\dOolIS]*(?:\.\d+)?)\s*|(?<![a-z]))(m[l1i|]|rnl|g)(?![a-z])", opening[-1], re.I)
         per = f"{canon_number((size.group(1) or '1').translate(_DIGIT_LOOKS))} {'g' if size.group(2) in 'gG' else 'ml'}" if size else None
         if form not in ("syrup", "suspension", "drops") and all(s["unit"] == "%" for s in salts):
             per = None  # 1% of a gram is 1%
-    elif form == "injection" and not re.search(r"(?:\beach|\bper|\bin|/)\s*(?:\d+(?:\.\d+)?\s*)?(?:m[l1i|]|rnl)(?![a-z])", fold_digits(text), re.I):
+    elif form == "injection" and not re.search(r"(?:\beach|\bp[ec]r|\bin|/)\s*(?:[\dl|]+(?:\.\d+)?\s*)?(?:m[l1i|]|rnl)(?![a-z])", fold_digits(text), re.I):
         per = None  # "Vial, 1 ml" is the pack, not the volume that holds the strength
     per = per or {"syrup": "5 ml", "suspension": "5 ml", "drops": "1 ml"}.get(form)  # the reading rule when the label names no volume
     return {**out, "salts": sorted(salts, key=lambda s: s["name"]), "form": form, "per": per,
@@ -342,7 +374,9 @@ def plain_line(line, name, brands):
             if words[j].group().isdigit() or re.match(r"[A-Za-z]", words[j].group()) is None and words[j].group() not in "-.'/&+":
                 break
             run += letters(words[j].group())
-            off = _edits(run, stem, 2)
+            off = _edits(run.replace("ph", "f"), stem.replace("ph", "f"), 2)
+            if off == 2 and sorted(run) == sorted(stem) and sum(a != b for a, b in zip(run, stem)) == 2:
+                off = 1  # two neighbours swapped: "haolderm" for Haloderm
             near = off == 0 or run not in brands and (off <= (2 if len(stem) >= 9 else 1) and len(stem) >= 5 or
                                                       len(run) >= 3 and 2 * len(run) >= len(stem) and run[0] == stem[:1] and is_subsequence(run, stem))
             if near and re.match(r"[A-Za-z]", words[j].group()) and (best is None or (off, i) < best[0]):

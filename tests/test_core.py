@@ -583,3 +583,36 @@ def test_43_a_product_written_worse_is_no_rival():
     say = lambda cid: make_output("resolved", candidate_id=cid, form="drops", release="plain", salts=[{"name": "x", "strength": 1, "unit": "mg"}])
     read = lambda cid: read_line(rx_prompt("dorsenz-t eye dorp OD for 3 days", cands), say(cid), {"dorsenzt", "dorsenz", "doripem"})
     assert read("C1")["candidate_id"] == "C1" and read("C2")["candidate_id"] != "C2"
+
+
+def test_44_a_damaged_name_is_settled_by_the_label():
+    from saltswap.checked import lookup_names, settle_names
+    names = {"candesartan", "rabeprazole", "ramipril", "alcohol", "omeprazole"}
+    fix = lambda text, *read: [s["name"] for s in settle_names([{"name": n, "strength": 10, "unit": "mg"} for n in read], names, lookup_names(names), text)]
+    assert fix("CANTAR 16\nCandelartan 16 mg Tablcts", "candeltan") == ["candesartan"]
+    assert fix("Stenbar 20 Ta blet\nra beprazo le 20 mg\nDo not consume alcohol", "beprazol") == ["rabeprazole"]
+    assert fix("Rigapril 10mg Tablet\nRamipril 10 mg", "ramipril", "rigapril") == ["ramipril"]
+    assert fix("Newdrug 10 mg\nRamipril 10 mg", "ramipril", "newdrug") == ["ramipril", "newdrug"]  # an ingredient on no list stays as read
+    assert fix("Candesartan 8 mg + Rabeprazole 20 mg", "xyzsartan") == ["xyzsartan"]  # two could be meant
+
+
+def test_45_stray_letters_are_no_release_and_damaged_volumes_are_read():
+    from saltswap.checked import checked3, lookup_names
+    from saltswap.prompts import strip_prompt
+    from saltswap.schema import make_output
+    names = {"baclofen", "verapamil"}
+    def read(text, form="tablet", name="baclofen", **more):
+        out = make_output("resolved", form=form, release="plain", salts=[{"name": name, "strength": 10, "unit": "mg"}], **more)
+        return checked3(strip_prompt(text), out, names, lookup_names(names))
+    assert read("BACLODOL 10mg TABLETS\nBaclofen 10 mg\nretail restrict\ned to a Practition\ner. Take as pr escribed")["release"] == "plain"
+    assert read("Baclofen 10 mg Tablet SR")["release"] == read("BACLODOL sr 10mg Tablets\nBaclofen 10 mg")["release"] == "modified"
+    assert read("Verapamil Injection\nVerapamil 10 mg pcr l ml", "injection", "verapamil", per="1 ml")["per"] == "1 ml"
+    assert read("CELOVERA 10mg/mI InjectIon\nEach 1 mI contains:\nVerapamil 10 mg", "injection", "verapamil", per="1 ml")["per"] == "1 ml"
+
+
+def test_46_ph_for_f_and_swapped_neighbours_are_slips():
+    from saltswap.checked import brand_fits, plain_line
+    brands = {"feliz", "haloderm", "venofer", "venover"}
+    assert brand_fits("Pheliz 10mg tab hs", "Feliz 10mg Tablet", brands) == "slip"
+    assert brand_fits("Venofer Inj HS", "Venover 500mg Injection", brands) is None  # a listed brand of its own
+    assert plain_line("haolderm applied 1-1-1", "Haloderm Cream", brands) == "haolderm"

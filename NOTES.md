@@ -569,3 +569,16 @@ Wrong answers passed, before and after: wtrainA 7 and 6 of 1,785, wtrainB 29 and
 9 to 5 on 1,124 rows of the new writers. Two of those five are wrong keys: the writer added "Tab" to a line that was meant to stay open.
 
 **`scripts/20_other_writers.py`** now saves a batch as soon as it is done. Before, one slow call held back all rows behind it, and stopping the script lost them.
+
+**P and N on practice, 13:45 IST, with checks 5 (first scoring on `wdev`, 863 rows).** N alone 98.61, with checks 99.54; P alone 98.26, with checks 99.30. `other_dev` (377): N 99.73, P 99.47 with checks.
+`dev2` (1,500) and reworded rows (247): both 100 with checks. P adds nothing over N: more rows of our own kinds no longer help. Wrong rows by the rule so far: N 5, P 8.
+
+**Checks 6, 14:24 IST, after reading those mistakes.** So `wdev` is no longer unseen for the code, only for the models; the last test stays unread. Changes: (1) an ingredient on no list that the label prints
+close to one listed ingredient becomes that one ("Candelartan", "ra beprazo le"), and a product title read as an ingredient goes out (`settle_names`, test 44). (2) small two-letter words in running text
+("as pr escribed", "penicillin cr") are no release codes; capitals still are, and all 488 labels with a release that were put back before still are (test 45). (3) "10 mg pcr l ml" and "Each 1 mI" are volumes (test 45).
+(4) "ph" for "f" and two swapped neighbours count as a slip when the written name is no listed brand (test 46). Right answers spoiled on the 5,848 newest training rows: 32 before, 21 after.
+Wrong answers passed on every earlier set: unchanged. With checks 6 on `wdev`: N and P 99.65 each.
+Tried and dropped: taking "10 mg/10 ml" in running text as the volume. It mended 1 row and broke 8 right ones.
+
+**Runs R and T, 14:04 IST:** 123,455 rows: Q's kinds plus 6,926 new outside rows from nine writers, all outside rows twice; 75 outside rows whose key the code contradicts are left out. `wdev` is in the held-out list;
+no prompt or product is shared with any outside test or practice set. R: first account, Q's settings. T: second account, learning rate 0.0001, four epochs.

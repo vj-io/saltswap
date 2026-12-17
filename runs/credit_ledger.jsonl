@@ -121,3 +121,12 @@
 {"at": "2026-12-17T07:39:22+00:00", "event": "finished", "kind": "autoscientist", "name": "Q_outside3", "run_id": "3d0ef924-182e-4851-9f7f-88d6a1588caf", "status": "succeeded", "best_win_rate": 0.377, "error": null}
 {"at": "2026-12-17T07:55:51+00:00", "event": "spend", "kind": "chat_completions", "model": "five writers and a judge", "credits_from_usage": 3.296, "out": "data/other/wtrainD0.jsonl (stopped by hand, rows kept)", "account": 2}
 {"at": "2026-12-17T07:55:51+00:00", "event": "spend", "kind": "chat_completions", "model": "four writers and a judge", "credits_from_usage": 0.795, "out": "data/other/wtrainE0.jsonl (stopped by hand, rows kept)"}
+{"at": "2026-12-17T08:09:58+00:00", "event": "finished", "kind": "autoscientist", "name": "S_slow", "run_id": "38c44725-1bc5-4fec-b724-268fce95893e", "status": "succeeded", "best_win_rate": 0.4864, "error": null, "account": 2}
+{"at": "2026-12-17T08:30:14+00:00", "event": "spend", "kind": "chat_completions", "model": "several writers and a judge", "credits_from_usage": 1.837, "out": "data/other/wtrainE.jsonl"}
+{"at": "2026-12-17T08:30:14+00:00", "event": "spend", "kind": "chat_completions", "model": "several writers and a judge", "credits_from_usage": 3.944, "out": "data/other/wtrainD.jsonl", "account": 2}
+{"at": "2026-12-17T08:33:42+00:00", "event": "upload", "dataset_id": "b865e609-d9b3-4b2f-a128-2fa0f6b77866", "file": "/private/tmp/claude-501/s/172346476830/scratchpad/up_r/mix_r.upload.jsonl", "name": "saltswap-T_slow2", "account": 2}
+{"at": "2026-12-17T08:33:51+00:00", "event": "ingested", "dataset_id": "b865e609-d9b3-4b2f-a128-2fa0f6b77866", "rows": 123455, "account": 2}
+{"at": "2026-12-17T08:33:55+00:00", "event": "launch", "kind": "autoscientist", "name": "T_slow2", "run_id": "ba380ccf-402c-4948-a4e2-4b5b3dcf504d", "dataset_id": "b865e609-d9b3-4b2f-a128-2fa0f6b77866", "general_rows": 0, "account": 2}
+{"at": "2026-12-17T08:33:59+00:00", "event": "upload", "dataset_id": "0146babe-818b-4eaa-95a3-96e6b2a842e5", "file": "/private/tmp/claude-501/s/172346476830/scratchpad/up_r/mix_r.upload.jsonl", "name": "saltswap-R_outside4"}
+{"at": "2026-12-17T08:34:05+00:00", "event": "ingested", "dataset_id": "0146babe-818b-4eaa-95a3-96e6b2a842e5", "rows": 123455}
+{"at": "2026-12-17T08:34:08+00:00", "event": "launch", "kind": "autoscientist", "name": "R_outside4", "run_id": "35c23900-17c9-4472-801f-f4753cd3dd6a", "dataset_id": "0146babe-818b-4eaa-95a3-96e6b2a842e5", "general_rows": 0}
