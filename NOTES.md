@@ -448,3 +448,13 @@ read); an invalid form word no longer spoils an otherwise valid answer. On the t
 "cephalexin dry", "levosalbutamol inhaler") make no new rows. `dev3` was written before this and is not changed: 0 of its
 3,000 rows have such a name (`data/seeds/dev3_faulty_names.json`). `dev3` is reported on all rows first, then without those.
 The 6,000-row test set will be written with 1.5.1.
+
+**`dev3`, 3,000 fresh rows, scored once at 07:33 IST** (checks locked 07:15, commit 8cb7e91). Model alone: B 96.1% safe, 3.0% unsafe; E 98.5% [98.0, 98.9],
+0.9%. E minus B +2.4 points [1.7, 3.0]. With checks 2: B 99.7%, 0.2%; **E 3,000 of 3,000** (interval 99.9 to 100). Rules with
+checks and no model: 93.6%, 0.6%. So the model is needed for the labels (85.5% without it, 100% with it) and not for the lines (100% without it).
+Controls: the same answers shuffled between rows score 121 of 3,000; no `dev3` prompt is in any training or tuning file;
+the checks read only the prompt and the model's answer.
+
+**What that 100% does not show.** The check that picks the product on a line uses the same rule (`pin`, `name_variants`) that the
+generator used to write the key. On lines it therefore measures "applies our rule without a mistake", not "reads any doctor". And all text
+here comes from one generator. Next: rows written by other models from held-out products, half to learn from, half scored once.
