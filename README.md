@@ -17,6 +17,33 @@ data and benchmark [Hugging Face](https://huggingface.co/datasets/webov/saltswap
 
 ## Results
 
+### Largest final test (19 December 2026)
+
+40,000 new generated rows about products held out of training, and 2,449 new rows that other language models wrote for
+held-out products. No part of this system had seen either set. Both were locked before any system answered them and
+scored once, with the released checks (this package). Percent with Wilson 95% intervals.
+
+| Generated rows | Safe accuracy | Unsafe error | Rows wrong |
+|---|---|---|---|
+| **SaltSwap-4B + checks** | 99.97 [99.94, 99.98] | 0.02 [0.01, 0.04] | 14 of 40,000 |
+| SaltSwap-4B, model alone | 99.42 [99.34, 99.49] | 0.35 [0.29, 0.41] | 233 of 40,000 |
+| Rules + checks, no model | 96.37 [96.18, 96.55] | 0.45 [0.39, 0.52] | 1,452 of 40,000 |
+| Rules alone | 88.14 [87.82, 88.46] | 4.96 [4.75, 5.17] | 4,742 of 40,000 |
+
+| Outside rows | Safe accuracy | Unsafe error | Rows wrong |
+|---|---|---|---|
+| **SaltSwap-4B + checks** | 98.90 [98.40, 99.24] | 0.65 [0.40, 1.06] | 27 of 2,449 |
+| SaltSwap-4B, model alone | 98.98 [98.50, 99.31] | 0.82 [0.53, 1.26] | 25 of 2,449 |
+| Rules + checks, no model | 69.58 [67.73, 71.37] | 0.61 [0.37, 1.01] | 745 of 2,449 |
+| Rules alone | 59.90 [57.95, 61.83] | 2.37 [1.84, 3.05] | 982 of 2,449 |
+
+On the outside rows the model alone gets two more rows right than the model with checks; the checks still cut confident
+wrong answers. A newer, unreleased version of the checks, the one planned for this test, was also scored on both sets: 99.98% on the generated rows and
+98.73% on the outside rows. It is not released, because it gained nothing measurable and lost a little on the outside rows.
+The reproduction notebook covers the 6,000-row test below.
+
+### Earlier final test (17 December 2026)
+
 Final test: 6,000 new generated rows about products held out of training; the composition is new as well in 2,374 of them. It was locked before any
 system answered it, and scored once. Percent with Wilson 95% intervals.
 
